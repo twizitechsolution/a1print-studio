@@ -30,7 +30,7 @@ export const InstantUPIGatewayModal: React.FC<InstantUPIGatewayModalProps> = ({
   if (!isOpen) return null;
 
   const upiId = '7790098801@ybl'; // Merchant UPI ID
-  const merchantName = 'A1print Studio';
+  const merchantName = 'A1 Print';
   
   // Dynamic UPI URL for QR Code & Intent Apps
   const upiPayUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(merchantName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(orderTitle || 'A1print Photo Gift Order')}`;
@@ -64,12 +64,12 @@ export const InstantUPIGatewayModal: React.FC<InstantUPIGatewayModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs font-jost animate-fadeIn select-none">
-      <div className="relative bg-white text-gray-900 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-pink-200 space-y-6">
+      <div className="relative bg-white text-gray-900 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-[#F3B4DA] space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-100 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#3C187B] to-[#F82BA9] text-white flex items-center justify-center font-extrabold text-sm shadow-md">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#2F2478] to-[#F82BA9] text-white flex items-center justify-center font-extrabold text-sm shadow-md">
               A1
             </div>
             <div>
@@ -86,7 +86,7 @@ export const InstantUPIGatewayModal: React.FC<InstantUPIGatewayModalProps> = ({
         </div>
 
         {/* Order Amount Banner */}
-        <div className="p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl border border-pink-100 flex items-center justify-between font-bold">
+        <div className="p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl border border-[#F8C9E5] flex items-center justify-between font-bold">
           <div>
             <span className="text-xs text-gray-500 block">Total Payment Amount:</span>
             <span className="text-2xl font-extrabold text-[#F82BA9]">₹{amount}.00</span>
@@ -174,7 +174,7 @@ export const InstantUPIGatewayModal: React.FC<InstantUPIGatewayModalProps> = ({
               <button
                 onClick={() => handleSimulatePayment('PhonePe')}
                 disabled={isProcessing}
-                className="p-4 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-2xl flex items-center justify-between text-purple-900 transition-all cursor-pointer"
+                className="p-4 bg-[#FFF5FA] hover:bg-purple-100 border border-[#EBC2DC] rounded-2xl flex items-center justify-between text-purple-900 transition-all cursor-pointer"
               >
                 <span>PhonePe</span>
                 <ArrowRight className="w-4 h-4 text-purple-600" />
@@ -209,7 +209,7 @@ export const InstantUPIGatewayModal: React.FC<InstantUPIGatewayModalProps> = ({
             </div>
 
             {isProcessing && (
-              <div className="p-3 bg-pink-50 border border-pink-200 rounded-xl text-center text-xs font-bold text-[#F82BA9] flex items-center justify-center gap-2">
+              <div className="p-3 bg-[#FEEDF7] border border-[#F3B4DA] rounded-xl text-center text-xs font-bold text-[#F82BA9] flex items-center justify-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" /> Confirming UPI Payment...
               </div>
             )}

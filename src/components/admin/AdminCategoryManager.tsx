@@ -153,30 +153,30 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs font-jost animate-fadeIn select-none">
-      <div className="relative bg-[#121829] text-white rounded-3xl p-6 sm:p-8 max-w-4xl w-full shadow-2xl border border-[#262E4A] space-y-6 max-h-[92vh] overflow-y-auto">
+      <div className="relative bg-white dark:bg-[#15112B] text-white rounded-3xl p-6 sm:p-8 max-w-4xl w-full shadow-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-6 max-h-[92vh] overflow-y-auto">
         
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#262E4A] pb-4">
+        <div className="flex items-center justify-between border-b border-[#F3D5E8] dark:border-slate-700/80 pb-4">
           <div className="flex items-center gap-3">
             <div className="p-3 bg-pink-500/10 text-[#F82BA9] rounded-2xl border border-pink-500/20">
               <FolderPlus className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-playfair text-xl font-bold text-white flex items-center gap-2">
+              <h3 className="font-playfair text-xl font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
                 Category & Thumbnail Image Studio
               </h3>
               <p className="text-xs text-gray-400">Manage categories, icons, and hero thumbnail images rendered on homepage cards.</p>
             </div>
           </div>
 
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-white rounded-full hover:bg-[#1A2035] transition-colors cursor-pointer">
+          <button onClick={onClose} className="p-2 text-gray-400 hover:text-white rounded-full hover:bg-[#FFF5FA] dark:bg-[#1D173A] transition-colors cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Categories Stats Summary Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 bg-[#1A2035] rounded-2xl border border-[#262E4A] flex items-center gap-4">
+          <div className="p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 flex items-center gap-4">
             <div className="p-3 bg-purple-500/10 text-purple-400 rounded-xl">
               <Layers className="w-6 h-6" />
             </div>
@@ -186,7 +186,7 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
             </div>
           </div>
 
-          <div className="p-4 bg-[#1A2035] rounded-2xl border border-[#262E4A] flex items-center gap-4">
+          <div className="p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 flex items-center gap-4">
             <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl">
               <PackageCheck className="w-6 h-6" />
             </div>
@@ -210,30 +210,30 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
         )}
 
         {/* Create Category Form */}
-        <form onSubmit={handleSubmit} className="p-5 bg-[#1A2035] rounded-2xl border border-[#262E4A] space-y-4">
-          <h4 className="font-bold text-sm text-white flex items-center gap-2">
+        <form onSubmit={handleSubmit} className="p-5 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-4">
+          <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
             <Plus className="w-4 h-4 text-pink-400" /> Add New Distinct Category
           </h4>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-bold">
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-gray-300">Category Name *</label>
+              <label className="text-[#54595F] dark:text-gray-300">Category Name *</label>
               <input
                 type="text"
                 required
                 placeholder="e.g. Baby Shower Frames, Birthday Gifts, Office Frames"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-[#121829] border border-[#262E4A] px-4 py-2.5 rounded-xl text-white focus:outline-hidden focus:border-[#F82BA9]"
+                className="w-full bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2.5 rounded-xl text-white focus:outline-hidden focus:border-[#F82BA9]"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-gray-300">Category Icon Emoji</label>
+              <label className="text-[#54595F] dark:text-gray-300">Category Icon Emoji</label>
               <select
                 value={icon}
                 onChange={(e) => setIcon(e.target.value)}
-                className="w-full bg-[#121829] border border-[#262E4A] px-3 py-2.5 rounded-xl text-white focus:outline-hidden"
+                className="w-full bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-2.5 rounded-xl text-white focus:outline-hidden"
               >
                 <option value="👶">👶 Baby & Kids</option>
                 <option value="🎂">🎂 Birthday</option>
@@ -249,19 +249,19 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
           </div>
 
           <div className="space-y-1 text-xs font-bold">
-            <label className="text-gray-300">Category Short Description</label>
+            <label className="text-[#54595F] dark:text-gray-300">Category Short Description</label>
             <input
               type="text"
               placeholder="e.g. Beautiful customized memory frames for newborns and toddlers"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-[#121829] border border-[#262E4A] px-4 py-2 rounded-xl text-white focus:outline-hidden"
+              className="w-full bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2 rounded-xl text-white focus:outline-hidden"
             />
           </div>
 
           {/* Category Image Upload & URL */}
           <div className="space-y-2 text-xs font-bold">
-            <label className="text-gray-300 flex items-center justify-between">
+            <label className="text-[#54595F] dark:text-gray-300 flex items-center justify-between">
               <span>Category Display Image (Displayed on Homepage Card)</span>
               {imageUrl && (
                 <button
@@ -280,7 +280,7 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
                   placeholder="Paste direct image URL or upload from device"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
-                  className="flex-1 bg-[#121829] border border-[#262E4A] px-4 py-2 rounded-xl text-white focus:outline-hidden text-xs"
+                  className="flex-1 bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2 rounded-xl text-white focus:outline-hidden text-xs"
                 />
                 <input
                   type="file"
@@ -332,10 +332,10 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
 
         {/* Existing Categories Table */}
         <div className="space-y-3">
-          <h4 className="font-bold text-sm text-white">All Active Categories ({categories.length})</h4>
-          <div className="bg-[#1A2035] rounded-2xl border border-[#262E4A] overflow-hidden">
+          <h4 className="font-bold text-sm text-[#160E4B] dark:text-white">All Active Categories ({categories.length})</h4>
+          <div className="bg-[#FFF5FA] dark:bg-[#1D173A] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 overflow-hidden">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#121829] text-gray-400 font-bold border-b border-[#262E4A]">
+              <thead className="bg-white dark:bg-[#15112B] text-gray-400 font-bold border-b border-[#F3D5E8] dark:border-slate-700/80">
                 <tr>
                   <th className="p-3.5">Image</th>
                   <th className="p-3.5">Category Name</th>
@@ -344,13 +344,13 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#262E4A] text-gray-300 font-medium">
+              <tbody className="divide-y divide-[#262E4A] text-[#54595F] dark:text-gray-300 font-medium">
                 {categories.map((cat) => {
                   const count = getProductCountForCategory(cat.slug, cat.name);
                   return (
-                    <tr key={cat.id} className="hover:bg-[#121829]/50 transition-colors">
+                    <tr key={cat.id} className="hover:bg-white dark:bg-[#15112B]/50 transition-colors">
                       <td className="p-3.5">
-                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-gray-900 border border-[#262E4A] flex items-center justify-center relative">
+                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-gray-900 border border-[#F3D5E8] dark:border-slate-700/80 flex items-center justify-center relative">
                           {cat.imageUrl ? (
                             <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover" />
                           ) : (
@@ -410,9 +410,9 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
         {/* Edit Category Modal */}
         {editingCat && (
           <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs font-jost animate-fadeIn">
-            <div className="bg-[#1A2035] text-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-pink-500/30 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#262E4A] pb-3">
-                <h4 className="font-bold text-base text-white flex items-center gap-2">
+            <div className="bg-[#FFF5FA] dark:bg-[#1D173A] text-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-pink-500/30 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#F3D5E8] dark:border-slate-700/80 pb-3">
+                <h4 className="font-bold text-base text-[#160E4B] dark:text-white flex items-center gap-2">
                   <Edit2 className="w-4 h-4 text-pink-400" /> Edit Category & Thumbnail
                 </h4>
                 <button
@@ -425,21 +425,21 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
 
               <div className="space-y-3 text-xs font-bold">
                 <div className="space-y-1">
-                  <label className="text-gray-300">Category Name</label>
+                  <label className="text-[#54595F] dark:text-gray-300">Category Name</label>
                   <input
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full bg-[#121829] border border-[#262E4A] px-4 py-2.5 rounded-xl text-white focus:outline-hidden"
+                    className="w-full bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2.5 rounded-xl text-white focus:outline-hidden"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-gray-300">Category Icon Emoji</label>
+                  <label className="text-[#54595F] dark:text-gray-300">Category Icon Emoji</label>
                   <select
                     value={editIcon}
                     onChange={(e) => setEditIcon(e.target.value)}
-                    className="w-full bg-[#121829] border border-[#262E4A] px-3 py-2.5 rounded-xl text-white focus:outline-hidden"
+                    className="w-full bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-2.5 rounded-xl text-white focus:outline-hidden"
                   >
                     <option value="👶">👶 Baby & Kids</option>
                     <option value="🎂">🎂 Birthday</option>
@@ -454,17 +454,17 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-gray-300">Short Description</label>
+                  <label className="text-[#54595F] dark:text-gray-300">Short Description</label>
                   <input
                     type="text"
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
-                    className="w-full bg-[#121829] border border-[#262E4A] px-4 py-2 rounded-xl text-white focus:outline-hidden"
+                    className="w-full bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2 rounded-xl text-white focus:outline-hidden"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-gray-300 flex items-center justify-between">
+                  <label className="text-[#54595F] dark:text-gray-300 flex items-center justify-between">
                     <span>Category Thumbnail Image</span>
                     {editImageUrl && (
                       <button
@@ -483,7 +483,7 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
                       placeholder="Paste Image URL or upload"
                       value={editImageUrl}
                       onChange={(e) => setEditImageUrl(e.target.value)}
-                      className="flex-1 bg-[#121829] border border-[#262E4A] px-4 py-2 rounded-xl text-white focus:outline-hidden text-xs"
+                      className="flex-1 bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2 rounded-xl text-white focus:outline-hidden text-xs"
                     />
                     <input
                       type="file"
@@ -518,11 +518,11 @@ export const AdminCategoryManager: React.FC<AdminCategoryManagerProps> = ({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-[#262E4A]">
+              <div className="flex justify-end gap-3 pt-4 border-t border-[#F3D5E8] dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setEditingCat(null)}
-                  className="px-4 py-2 bg-[#262E4A] hover:bg-[#343F64] text-gray-300 font-bold text-xs rounded-xl cursor-pointer"
+                  className="px-4 py-2 bg-[#262E4A] hover:bg-[#343F64] text-[#54595F] dark:text-gray-300 font-bold text-xs rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>

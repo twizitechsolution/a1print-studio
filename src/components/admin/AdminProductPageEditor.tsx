@@ -511,7 +511,7 @@ export const AdminProductPageEditor: React.FC<AdminProductPageEditorProps> = ({
                 1
               </div>
               <div>
-                <h3 className="font-extrabold text-lg text-[#160E4B]">Basic Product Information</h3>
+                <h3 className="font-extrabold text-lg text-[#160E4B]">Basic Details</h3>
                 <p className="text-xs text-gray-500">Configure title, subtitle, ID, and category</p>
               </div>
             </div>
@@ -607,7 +607,7 @@ export const AdminProductPageEditor: React.FC<AdminProductPageEditorProps> = ({
                 2
               </div>
               <div>
-                <h3 className="font-extrabold text-lg text-[#160E4B]">Step 1: Select Frame Orientation</h3>
+                <h3 className="font-extrabold text-lg text-[#160E4B]">Frame Orientation</h3>
                 <p className="text-xs text-gray-500">Choosing orientation automatically adjusts upload preview boxes and live visualizer aspect ratio</p>
               </div>
             </div>
@@ -656,7 +656,7 @@ export const AdminProductPageEditor: React.FC<AdminProductPageEditorProps> = ({
                 3
               </div>
               <div>
-                <h3 className="font-extrabold text-lg text-[#160E4B]">Step 2: Dual Frame Image Uploader System</h3>
+                <h3 className="font-extrabold text-lg text-[#160E4B]">Product Images</h3>
                 <p className="text-xs text-gray-500">Upload primary main frame and secondary angle showcase photos matching {orientation.toUpperCase()} ratio</p>
               </div>
             </div>
@@ -883,7 +883,7 @@ export const AdminProductPageEditor: React.FC<AdminProductPageEditorProps> = ({
                 💰
               </div>
               <div>
-                <h3 className="font-extrabold text-lg text-[#160E4B]">Multi-Size Pricing Matrix</h3>
+                <h3 className="font-extrabold text-lg text-[#160E4B]">Sizes &amp; Pricing</h3>
                 <p className="text-xs text-gray-500">Configure separate prices for A4 & A3 frame variants</p>
               </div>
             </div>

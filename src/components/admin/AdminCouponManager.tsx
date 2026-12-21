@@ -83,7 +83,7 @@ export const AdminCouponManager: React.FC = () => {
     <div className="space-y-6 font-jost">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-playfair text-xl font-bold text-white flex items-center gap-2">
+          <h3 className="font-playfair text-xl font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
             <Gift className="w-5 h-5 text-pink-400" /> Coupons & Discount Manager
           </h3>
           <p className="text-xs text-gray-400">Create promotional discount codes, flat discounts, and set per-user usage limits.</p>
@@ -91,8 +91,8 @@ export const AdminCouponManager: React.FC = () => {
       </div>
 
       {/* Add New Coupon Card */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] space-y-4 shadow-xl">
-        <h4 className="font-bold text-sm text-white flex items-center gap-2">
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-4 shadow-xl">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
           <Plus className="w-4 h-4 text-emerald-400" /> Create New Promo Code
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -102,14 +102,14 @@ export const AdminCouponManager: React.FC = () => {
               placeholder="Coupon Code (e.g. FESTIVE20)"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white uppercase font-mono placeholder-gray-500 focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white uppercase font-mono placeholder-gray-500 focus:outline-hidden"
             />
           </div>
           <div className="sm:col-span-2">
             <select
               value={type}
               onChange={(e) => setType(e.target.value as any)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3 py-2 rounded-xl text-xs text-white focus:outline-hidden font-bold"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-2 rounded-xl text-xs text-white focus:outline-hidden font-bold"
             >
               <option value="percentage">Discount (%)</option>
               <option value="flat">Flat Off (₹)</option>
@@ -122,14 +122,14 @@ export const AdminCouponManager: React.FC = () => {
               placeholder="Value"
               value={discountValue}
               onChange={(e) => setDiscountValue(Number(e.target.value))}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3 py-2 rounded-xl text-xs text-white focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-2 rounded-xl text-xs text-white focus:outline-hidden"
             />
           </div>
           <div className="sm:col-span-2">
             <select
               value={limitPerUser}
               onChange={(e) => setLimitPerUser(e.target.value === 'Unlimited' ? 'Unlimited' : Number(e.target.value))}
-              className="w-full bg-[#1A2035] border border-pink-500/40 px-3 py-2 rounded-xl text-xs text-pink-400 font-extrabold focus:outline-hidden cursor-pointer"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-pink-500/40 px-3 py-2 rounded-xl text-xs text-pink-400 font-extrabold focus:outline-hidden cursor-pointer"
               title="Per User Usage Limit"
             >
               <option value={1}>Limit: 1 Time</option>
@@ -152,11 +152,11 @@ export const AdminCouponManager: React.FC = () => {
       </div>
 
       {/* Coupons Table */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] shadow-xl space-y-3">
-        <h4 className="font-bold text-sm text-white">Active Store Coupons ({coupons.length})</h4>
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl space-y-3">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white">Active Store Coupons ({coupons.length})</h4>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-jost">
-            <thead className="bg-[#1A2035] text-gray-400 text-[10px] font-extrabold uppercase border-b border-[#262E4A]">
+            <thead className="bg-[#FFF5FA] dark:bg-[#1D173A] text-gray-400 text-[10px] font-extrabold uppercase border-b border-[#F3D5E8] dark:border-slate-700/80">
               <tr>
                 <th className="py-3 px-4">Coupon Code</th>
                 <th className="py-3 px-4">Type & Value</th>
@@ -166,9 +166,9 @@ export const AdminCouponManager: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#262E4A] font-bold text-gray-200">
+            <tbody className="divide-y divide-[#262E4A] font-bold text-[#160E4B] dark:text-gray-200">
               {coupons.map((c) => (
-                <tr key={c.id} className="hover:bg-[#1A2035]/40 transition-colors">
+                <tr key={c.id} className="hover:bg-[#FFF5FA] dark:bg-[#1D173A]/40 transition-colors">
                   <td className="py-3 px-4 font-mono font-extrabold text-white text-sm">
                     <span className="px-2.5 py-1 bg-pink-500/10 text-[#F82BA9] border border-pink-500/20 rounded-md">
                       {c.code}

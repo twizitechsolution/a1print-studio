@@ -216,7 +216,7 @@ export const AdminCharts: React.FC<AdminChartsProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <PieChart className="w-4 h-4 text-purple-500" />
-              <h3 className="font-bold text-sm dark:text-zinc-100 text-slate-900">Order Status Breakdown</h3>
+              <h3 className="font-bold text-sm dark:text-zinc-100 text-slate-900">Orders by Status</h3>
             </div>
             <span className="text-[11px] dark:text-zinc-400 text-slate-500 font-medium">{orders.length} Orders</span>
           </div>
@@ -300,7 +300,7 @@ export const AdminCharts: React.FC<AdminChartsProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-amber-500" />
-              <h3 className="font-bold text-sm dark:text-zinc-100 text-slate-900">Top Selling Frames Leaderboard</h3>
+              <h3 className="font-bold text-sm dark:text-zinc-100 text-slate-900">Top Selling Frames</h3>
             </div>
             <span className="text-[10px] dark:text-zinc-400 text-slate-500 font-medium uppercase">Best Sellers</span>
           </div>

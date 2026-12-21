@@ -47,7 +47,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
   const statusBadgeColors: Record<string, string> = {
     Received: 'bg-amber-50 text-amber-700 border-amber-200',
     Printing: 'bg-blue-50 text-blue-700 border-blue-200',
-    Shipped: 'bg-purple-50 text-purple-700 border-purple-200',
+    Shipped: 'bg-[#FFF5FA] text-purple-700 border-[#EBC2DC]',
     Delivered: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   };
 
@@ -81,25 +81,27 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
 
   if (!isAuthenticated || !user) {
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center space-y-6 font-jost select-none">
-        <div className="p-8 sm:p-12 bg-white rounded-3xl border border-gray-200 shadow-xl space-y-5">
-          <div className="w-16 h-16 bg-pink-100 text-[#F82BA9] rounded-full flex items-center justify-center mx-auto">
-            <User className="w-8 h-8" />
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center space-y-6 font-inter">
+        <div className="p-8 sm:p-12 bg-white rounded-md border border-[#F3D5E8] space-y-5">
+          <div className="w-14 h-14 bg-[#FFF5FA] border border-[#F3D5E8] text-[#160E4B] rounded-md flex items-center justify-center mx-auto">
+            <User className="w-6 h-6" />
           </div>
-          <h2 className="font-playfair text-3xl font-extrabold text-[#160E4B]">Sign In to View Customer Portal</h2>
-          <p className="text-xs text-gray-500 max-w-sm mx-auto leading-relaxed">
-            Please log in or create an account to view your live customized frame orders, delivery progress, and saved shipping addresses.
-          </p>
+          <div className="space-y-1.5">
+            <h2 className="font-jakarta text-2xl sm:text-3xl font-extrabold text-[#160E4B]">Sign In to Customer Portal</h2>
+            <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+              Log in or create an account to view your custom frame orders, track deliveries, manage saved addresses, and reach support.
+            </p>
+          </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               onClick={() => openAuthModal('login')}
-              className="w-full sm:w-auto px-8 py-3.5 bg-[#160E4B] hover:bg-[#251877] text-white font-extrabold text-xs rounded-xl shadow-md cursor-pointer transition-all"
+              className="w-full sm:w-auto h-11 px-8 bg-[#160E4B] hover:bg-[#2F2478] text-white font-semibold text-xs rounded-sm cursor-pointer transition-colors"
             >
               Sign In to Account
             </button>
             <button
               onClick={() => openAuthModal('register')}
-              className="w-full sm:w-auto px-8 py-3.5 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-extrabold text-xs rounded-xl shadow-md cursor-pointer transition-all"
+              className="w-full sm:w-auto h-11 px-8 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-semibold text-xs rounded-sm cursor-pointer transition-colors"
             >
               Create New Account
             </button>
@@ -138,35 +140,35 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-jost select-none">
       
       {/* Portal Top Header Banner */}
-      <div className="bg-[#160E4B] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] bg-pink-500/20 text-pink-300 font-extrabold px-3 py-0.5 rounded-full border border-pink-400/30 uppercase tracking-wider">
-              Customer Account Portal
+      <div className="bg-[#160E4B] text-white p-6 sm:p-8 rounded-md border border-[#2F2478] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="text-[10px] bg-white/10 text-slate-200 font-semibold px-2.5 py-0.5 rounded-sm border border-white/15 uppercase tracking-[0.14em]">
+              A1 Print Customer Portal
             </span>
-            <span className="text-xs text-purple-200">Member since {new Date(user.createdAt).getFullYear()}</span>
+            <span className="text-xs text-slate-400">Member since {new Date(user.createdAt).getFullYear()}</span>
           </div>
-          <h1 className="font-playfair text-3xl sm:text-4xl font-extrabold">
-            Welcome back, {typeof user.fullName === 'string' && user.fullName.trim() ? user.fullName.trim() : (user.email ? user.email.split('@')[0] : 'Valued Customer')}! 👋
+          <h1 className="font-jakarta text-2xl sm:text-3xl font-extrabold">
+            Welcome back, {typeof user.fullName === 'string' && user.fullName.trim() ? user.fullName.trim() : (user.email ? user.email.split('@')[0] : 'Valued Customer')}
           </h1>
-          <p className="text-xs text-purple-200 pt-1">
-            📱 Phone: {user.phone || 'Not set'} • ✉️ Email: {user.email}
+          <p className="text-xs text-slate-300 pt-0.5 font-mono-tech">
+            {user.phone || 'Phone not set'} • {user.email}
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={() => onNavigate('catalog')}
-            className="px-5 py-3 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-extrabold text-xs rounded-xl shadow-md transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="h-10 px-5 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-semibold text-xs rounded-sm transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <ShoppingBag className="w-4 h-4" /> Order New Frame
+            <ShoppingBag className="w-4 h-4" /> New Frame Order
           </button>
 
           <button
             onClick={logoutUser}
-            className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl border border-white/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="h-10 px-4 bg-white/10 hover:bg-white/15 text-white font-semibold text-xs rounded-sm border border-white/20 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <LogOut className="w-4 h-4" /> Logout
+            <LogOut className="w-4 h-4" /> Sign Out
           </button>
         </div>
       </div>
@@ -175,8 +177,8 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
       {(!user.phone || user.phone === '9876543210' || user.phone === '') && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs shadow-xs">
           <div className="space-y-0.5">
-            <span className="font-extrabold text-amber-900 flex items-center gap-1.5 text-sm">
-              📱 Complete Your Customer Profile
+            <span className="font-semibold text-amber-900 flex items-center gap-1.5 text-sm">
+              Complete Your Customer Profile
             </span>
             <p className="text-amber-800 font-medium">Please enter your 10-digit mobile number to receive live WhatsApp order tracking and delivery status updates.</p>
           </div>
@@ -197,7 +199,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
                 updateProfile({ phone: quickPhoneInput.trim() });
                 alert('Mobile number updated successfully!');
               }}
-              className="px-4 py-2 bg-[#160E4B] hover:bg-[#251877] text-white font-extrabold rounded-xl shrink-0 cursor-pointer"
+              className="px-4 py-2 bg-[#160E4B] hover:bg-[#2F2478] text-white font-extrabold rounded-xl shrink-0 cursor-pointer"
             >
               Update Phone
             </button>
@@ -268,7 +270,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
         <div className="space-y-6">
           {customerOrders.length === 0 ? (
             <div className="p-12 bg-white rounded-3xl border border-gray-200 text-center space-y-4 shadow-xs">
-              <div className="w-16 h-16 bg-pink-50 text-[#F82BA9] rounded-full flex items-center justify-center mx-auto">
+              <div className="w-16 h-16 bg-[#FEEDF7] text-[#F82BA9] rounded-full flex items-center justify-center mx-auto">
                 <Package className="w-8 h-8" />
               </div>
               <h3 className="font-playfair text-xl font-bold text-[#160E4B]">No Customer Orders Found</h3>
@@ -305,7 +307,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
                 </div>
 
                 {/* Live Delivery Progress Tracker Bar */}
-                <div className="p-4 bg-purple-50/60 rounded-2xl border border-purple-100 space-y-3">
+                <div className="p-4 bg-[#FFF5FA]/60 rounded-2xl border border-[#F3D5E8] space-y-3">
                   <span className="text-xs font-extrabold text-[#160E4B] block uppercase tracking-wider">Live Printing & Dispatch Progress</span>
                   <div className="grid grid-cols-4 gap-2 text-center text-[10px] font-extrabold text-gray-600">
                     <div className="space-y-1">
@@ -352,7 +354,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <h4 className="font-bold text-sm text-[#160E4B]">{item.product?.title || 'Custom Photo Frame'}</h4>
-                                <span className="px-2 py-0.5 bg-purple-50 text-purple-700 font-mono font-bold text-[10px] rounded-md border border-purple-200">
+                                <span className="px-2 py-0.5 bg-[#FFF5FA] text-purple-700 font-mono font-bold text-[10px] rounded-md border border-[#EBC2DC]">
                                   Product ID: {item.product?.productId || (item.product?.id ? `PRD-${item.product.id.slice(-4)}` : 'PRD-1001')}
                                 </span>
                               </div>
@@ -458,7 +460,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
 
           {/* Add Address Form Modal */}
           {showAddressForm && (
-            <form onSubmit={handleAddAddressSubmit} className="p-6 bg-white rounded-3xl border border-pink-200 shadow-md space-y-4 font-jost text-xs">
+            <form onSubmit={handleAddAddressSubmit} className="p-6 bg-white rounded-3xl border border-[#F3B4DA] shadow-md space-y-4 font-jost text-xs">
               <h4 className="font-bold text-sm text-[#160E4B]">Enter Shipping Address Details</h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -562,7 +564,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
             {user.savedAddresses.map((addr) => (
               <div key={addr.id} className="bg-white p-5 rounded-3xl border border-gray-200 shadow-xs space-y-3 relative">
                 <div className="flex items-center justify-between">
-                  <span className="px-3 py-1 bg-purple-50 text-[#3C187B] text-xs font-extrabold rounded-full border border-purple-200">
+                  <span className="px-3 py-1 bg-[#FFF5FA] text-[#2F2478] text-xs font-extrabold rounded-full border border-[#EBC2DC]">
                     {addr.type} Address
                   </span>
                   {addr.isDefault && (
@@ -582,7 +584,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
                   {!addr.isDefault && (
                     <button
                       onClick={() => setDefaultAddress(addr.id)}
-                      className="text-pink-600 font-bold hover:underline cursor-pointer"
+                      className="text-[#F82BA9] font-bold hover:underline cursor-pointer"
                     >
                       Set as Default
                     </button>
@@ -704,7 +706,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
 
           {/* Ticket Creation Modal */}
           {isTicketModalOpen && (
-            <div className="p-6 bg-purple-50/60 border border-purple-100 rounded-2xl space-y-4">
+            <div className="p-6 bg-[#FFF5FA]/60 border border-[#F3D5E8] rounded-2xl space-y-4">
               <div className="flex justify-between items-center">
                 <h4 className="font-bold text-sm text-[#160E4B]">Create New Complaint Ticket</h4>
                 <button onClick={() => setIsTicketModalOpen(false)} className="text-gray-400 hover:text-black font-bold text-sm">✕</button>
@@ -774,7 +776,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
                   setTicketSuccessMsg('Ticket raised successfully! Admin will respond shortly.');
                   setTimeout(() => setTicketSuccessMsg(''), 4000);
                 }}
-                className="px-6 py-3 bg-[#160E4B] hover:bg-[#251877] text-white font-extrabold rounded-xl shadow-md transition-all cursor-pointer"
+                className="px-6 py-3 bg-[#160E4B] hover:bg-[#2F2478] text-white font-extrabold rounded-xl shadow-md transition-all cursor-pointer"
               >
                 Submit Ticket to Support Desk
               </button>
@@ -804,7 +806,7 @@ export const CustomerOrdersDashboard: React.FC<CustomerOrdersDashboardProps> = (
                   </p>
 
                   {t.adminReply && (
-                    <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 space-y-1">
+                    <div className="p-3 bg-[#FFF5FA] rounded-xl border border-[#EBC2DC] space-y-1">
                       <span className="font-extrabold text-purple-900 block">💬 Admin Reply:</span>
                       <p className="text-purple-800 font-bold">{t.adminReply}</p>
                     </div>

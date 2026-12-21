@@ -250,7 +250,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-              <div className="p-4 rounded-2xl bg-pink-50/50 border border-pink-100 space-y-1">
+              <div className="p-4 rounded-2xl bg-[#FEEDF7]/50 border border-[#F8C9E5] space-y-1">
                 <Award className="w-5 h-5 text-[#F82BA9]" />
                 <h4 className="font-bold text-[#160E4B]">Archival Paper</h4>
                 <p className="text-[11px] text-gray-500">300 GSM museum-grade matte paper print</p>
@@ -262,7 +262,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <p className="text-[11px] text-gray-500">Unbreakable crystal clear acrylic glass</p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-1">
+              <div className="p-4 rounded-2xl bg-[#FFF5FA]/50 border border-[#F3D5E8] space-y-1">
                 <Truck className="w-5 h-5 text-purple-600" />
                 <h4 className="font-bold text-[#160E4B]">Damage-Proof Delivery</h4>
                 <p className="text-[11px] text-gray-500">Multi-layer bubble wrap safe packaging</p>
@@ -325,7 +325,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <div key={rev.id} className="p-5 bg-white rounded-2xl border border-gray-200 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-pink-100 text-[#F82BA9] font-bold flex items-center justify-center text-xs">
+                      <div className="w-8 h-8 rounded-full bg-[#FEEDF7] text-[#F82BA9] font-bold flex items-center justify-center text-xs">
                         {rev.author.charAt(0)}
                       </div>
                       <div>
@@ -404,7 +404,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
               <button
                 type="submit"
-                className="px-6 py-3 bg-[#160E4B] hover:bg-[#251877] text-white font-bold rounded-xl shadow-md transition-colors cursor-pointer"
+                className="px-6 py-3 bg-[#160E4B] hover:bg-[#2F2478] text-white font-bold rounded-xl shadow-md transition-colors cursor-pointer"
               >
                 Submit Review
               </button>

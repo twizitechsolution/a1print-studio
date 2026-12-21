@@ -231,7 +231,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   if (!items || items.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4 font-jost">
-        <div className="p-8 bg-white rounded-3xl border border-purple-100 shadow-xl space-y-4">
+        <div className="p-8 bg-white rounded-3xl border border-[#F3D5E8] shadow-xl space-y-4">
           <h2 className="font-playfair text-2xl font-bold text-[#160E4B]">Your Shopping Cart is Empty</h2>
           <p className="text-xs text-gray-500">Customize a photo frame product to proceed to checkout.</p>
           <button
@@ -249,7 +249,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-sans select-none relative">
       
       {/* Top Checkout Header Banner */}
-      <div className="bg-[#3C187B] text-white p-8 rounded-3xl text-center shadow-xl">
+      <div className="bg-[#2F2478] text-white p-8 rounded-3xl text-center shadow-xl">
         <h1 className="font-playfair text-4xl font-extrabold tracking-tight">CHECKOUT</h1>
         <p className="text-xs text-purple-200 mt-1">Complete your shipping address & review your customized photo gift.</p>
       </div>
@@ -264,8 +264,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       <form onSubmit={handleInitialFormSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Billing & Shipping Details Form (7 Cols) */}
-        <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-purple-200 shadow-xs space-y-6">
-          <div className="bg-[#3C187B] text-white p-3.5 rounded-xl font-jost font-bold text-sm flex items-center justify-between">
+        <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-[#EBC2DC] shadow-xs space-y-6">
+          <div className="bg-[#2F2478] text-white p-3.5 rounded-xl font-jost font-bold text-sm flex items-center justify-between">
             <span>Billing & Shipping details</span>
             {isAuthenticated && user && (
               <span className="text-xs font-normal text-pink-300">
@@ -276,7 +276,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
           {/* Saved Addresses Selector for Logged-In User */}
           {isAuthenticated && user && user.savedAddresses && user.savedAddresses.length > 0 && (
-            <div className="space-y-3 p-4 bg-purple-50/70 border border-purple-200 rounded-2xl font-jost text-xs">
+            <div className="space-y-3 p-4 bg-[#FFF5FA]/70 border border-[#EBC2DC] rounded-2xl font-jost text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-extrabold text-xs text-[#160E4B] flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-[#F82BA9]" /> Select Saved Delivery Address
@@ -466,7 +466,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               
               {/* Option 1: Prepaid (Razorpay Gateway) */}
               <label className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                paymentMethod === 'Razorpay' ? 'border-[#F82BA9] bg-pink-50/40' : 'border-gray-200 hover:border-purple-200'
+                paymentMethod === 'Razorpay' ? 'border-[#F82BA9] bg-[#FEEDF7]/40' : 'border-gray-200 hover:border-[#EBC2DC]'
               }`}>
                 <div className="flex items-center gap-3">
                   <input
@@ -489,7 +489,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
               {/* Option 2: Cash on Delivery (COD) */}
               <label className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                paymentMethod === 'COD' ? 'border-[#F82BA9] bg-pink-50/40' : 'border-gray-200 hover:border-purple-200'
+                paymentMethod === 'COD' ? 'border-[#F82BA9] bg-[#FEEDF7]/40' : 'border-gray-200 hover:border-[#EBC2DC]'
               }`}>
                 <div className="flex items-center gap-3">
                   <input
@@ -517,8 +517,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         {/* Right Column: Order Summary & Customized Frame Preview (5 Cols) */}
         <div className="lg:col-span-5 space-y-6 font-jost">
           
-          <div className="bg-white p-6 rounded-3xl border border-purple-200 shadow-xs space-y-6">
-            <div className="bg-[#3C187B] text-white p-3.5 rounded-xl font-bold text-sm text-center">
+          <div className="bg-white p-6 rounded-3xl border border-[#EBC2DC] shadow-xs space-y-6">
+            <div className="bg-[#2F2478] text-white p-3.5 rounded-xl font-bold text-sm text-center">
               View/Edit photo details
             </div>
 
@@ -555,7 +555,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             </button>
           </div>
 
-          <div className="p-4 bg-purple-50/50 rounded-2xl border border-purple-100 text-center text-xs text-purple-900 space-y-1">
+          <div className="p-4 bg-[#FFF5FA]/50 rounded-2xl border border-[#F3D5E8] text-center text-xs text-purple-900 space-y-1">
             <span className="font-bold flex items-center justify-center gap-1">
               <Lock className="w-3.5 h-3.5 text-purple-700" /> 100% Encrypted & Safe Razorpay Payment
             </span>
@@ -569,7 +569,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       {/* MANDATORY CHECKOUT ACCOUNT CREATION & SIGN-IN MODAL */}
       {showAuthPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs font-jost animate-fadeIn">
-          <div className="relative bg-white text-gray-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-pink-200 space-y-6">
+          <div className="relative bg-white text-gray-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-[#F3B4DA] space-y-6">
             
             <button
               onClick={() => setShowAuthPopup(false)}
@@ -579,7 +579,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             </button>
 
             <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-pink-100 text-[#F82BA9] flex items-center justify-center mx-auto mb-1">
+              <div className="w-12 h-12 rounded-2xl bg-[#FEEDF7] text-[#F82BA9] flex items-center justify-center mx-auto mb-1">
                 <Sparkles className="w-6 h-6" />
               </div>
               <h2 className="font-playfair text-2xl font-extrabold text-[#160E4B]">
@@ -590,7 +590,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               </p>
             </div>
 
-            <div className="p-3 bg-purple-50 border border-purple-200 rounded-2xl text-xs space-y-1 font-bold">
+            <div className="p-3 bg-[#FFF5FA] border border-[#EBC2DC] rounded-2xl text-xs space-y-1 font-bold">
               <div className="text-[#160E4B]">Customer Name: <span className="text-purple-700">{firstName} {lastName}</span></div>
               <div className="text-[#160E4B]">Mobile Phone: <span className="text-purple-700">{phone}</span></div>
             </div>

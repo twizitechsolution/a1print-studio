@@ -119,8 +119,14 @@ async function syncCustomerFromCloud() {
       localStorage.setItem(CUSTOMERS_DIRECTORY_KEY, JSON.stringify(list));
 
       if (globalAuthState.user) {
+        const currentId = globalAuthState.user.id;
+        const currentEmail = (globalAuthState.user.email || '').trim().toLowerCase();
+        const isPlaceholderEmail = !currentEmail || currentEmail.endsWith('@a1printstudio.com');
         const matchingCloudUser = cloudCustomers.find(
-          (c) => c.id === globalAuthState.user?.id || c.email === globalAuthState.user?.email || c.phone === globalAuthState.user?.phone
+          (c) =>
+            c &&
+            (c.id === currentId ||
+              (!isPlaceholderEmail && (c.email || '').trim().toLowerCase() === currentEmail))
         );
         if (matchingCloudUser) {
           const updatedUser = {
@@ -181,7 +187,7 @@ export function useAuthStore() {
       id: `cust-${Date.now()}`,
       fullName: (typeof globalAuthState.user?.fullName === 'string' && globalAuthState.user.fullName) ? globalAuthState.user.fullName : rawName,
       email: emailOrPhone.includes('@') ? emailOrPhone : `${emailOrPhone}@a1printstudio.com`,
-      phone: emailOrPhone.includes('@') ? '9876543210' : emailOrPhone,
+      phone: emailOrPhone.includes('@') ? '' : emailOrPhone,
       createdAt: new Date().toISOString(),
       savedAddresses: [],
     };

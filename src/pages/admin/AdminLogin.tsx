@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Lock, User, Key, Sparkles, AlertCircle } from 'lucide-react';
+import { Lock, AlertCircle, ShieldCheck, Printer, Package, BarChart3 } from 'lucide-react';
 import { AdminUser } from '../../types/admin';
 import { firebaseCloudDb } from '../../config/firebase';
+import { A1PrintLogo } from '../../components/brand/A1PrintLogo';
 
 interface AdminLoginProps {
   onLoginSuccess: (user: AdminUser) => void;
@@ -44,9 +45,8 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
   const [cloudUsers, setCloudUsers] = useState<AdminUser[]>([]);
 
   useEffect(() => {
-    // Load persisted custom admin users from Cloud Firestore & localStorage
     const loadUsers = async () => {
-      const dbUsers = await firebaseCloudDb.getCollection('admin_users');
+      const dbUsers = (await firebaseCloudDb.getCollection('admin_users')) || [];
       const localUsersStr = localStorage.getItem('a1print_admin_users');
       const localUsers = localUsersStr ? JSON.parse(localUsersStr) : [];
       setCloudUsers([...dbUsers, ...localUsers]);
@@ -59,7 +59,6 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
     const uInput = username.trim();
     const pInput = password.trim();
 
-    // 1. Super Admin Check (Passcode '123456' or username 'admin' + password '123456')
     if (uInput === '123456' || (uInput === 'admin' && (pInput === '123456' || pInput === '123'))) {
       setError(null);
       localStorage.setItem('a1print_admin_user', JSON.stringify(SUPER_ADMIN_USER));
@@ -67,7 +66,6 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
       return;
     }
 
-    // 2. Custom User Login ID + Password Match
     const matchedUser = cloudUsers.find(
       (u) =>
         u.active &&
@@ -83,80 +81,135 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
       return;
     }
 
-    setError('Invalid Login ID or Password! Please check your credentials.');
+    setError('Invalid login ID or password. Please verify your credentials.');
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-4 font-sans select-none">
-      <div className="w-full max-w-sm space-y-6">
-        
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <div className="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-950 font-bold text-lg flex items-center justify-center shadow-sm">
-            A1
+    <div className="min-h-screen a1-hero-bg font-jost grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Brand Panel */}
+      <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-[#341D61] via-[#26144C] to-[#160E4B] text-white p-12 flex-col justify-between relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#F82BA9]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#F82BA9]/15 blur-3xl" />
+
+        <div className="relative z-10">
+          <A1PrintLogo variant="light" size="lg" layout="full" subtitle="Admin Portal" />
+        </div>
+
+        <div className="relative z-10 space-y-6">
+          <div className="space-y-2">
+            <span className="inline-flex px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-pink-200">
+              Studio Operations
+            </span>
+            <h2 className="font-playfair text-3xl font-extrabold leading-tight">
+              Orders, frame templates, and store settings in one place.
+            </h2>
           </div>
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
-              Admin Portal
+
+          <div className="space-y-4 pt-2 text-xs text-purple-100/90">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#F82BA9]/20 border border-[#F82BA9]/30 text-[#F82BA9] flex items-center justify-center shrink-0">
+                <Package className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-bold text-white text-sm">Order &amp; Print Queue</p>
+                <p className="text-purple-200/80">Check new orders, update print status, and add tracking numbers.</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#F82BA9]/20 border border-[#F82BA9]/30 text-[#F82BA9] flex items-center justify-center shrink-0">
+                <Printer className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-bold text-white text-sm">Template &amp; Catalog Studio</p>
+                <p className="text-purple-200/80">Edit frame layouts, photo slots, prices, and Canva imports.</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#F82BA9]/20 border border-[#F82BA9]/30 text-[#F82BA9] flex items-center justify-center shrink-0">
+                <BarChart3 className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-bold text-white text-sm">Reports &amp; Store Settings</p>
+                <p className="text-purple-200/80">View sales, payment status, coupons, and team access.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p className="relative z-10 text-xs text-purple-200/60">
+          Authorized personnel only • A1 Print Studio
+        </p>
+      </div>
+
+      {/* Right Sign-In Form */}
+      <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-12">
+        <div className="w-full max-w-sm space-y-6">
+          <div className="lg:hidden flex justify-center">
+            <A1PrintLogo variant="dark" size="md" layout="full" subtitle="Admin Portal" />
+          </div>
+
+          <div className="space-y-1 text-center lg:text-left">
+            <h1 className="font-playfair text-3xl font-extrabold text-[#160E4B]">
+              Admin Sign In
             </h1>
-            <p className="text-xs text-zinc-400">
-              Sign in to manage storefront operations
+            <p className="text-xs text-[#646D82]">
+              Enter your administrator credentials to access the dashboard.
             </p>
           </div>
+
+          <div className="bg-white border border-pink-100 rounded-3xl p-7 shadow-[0_14px_40px_rgba(22,14,75,0.09)] space-y-5">
+            {error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-700 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4 text-xs">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#160E4B] block">
+                  Username / Login ID
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter login ID"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full h-11 px-4 bg-[#FFF5FA] border border-pink-200 rounded-xl text-[#160E4B] placeholder:text-slate-400 focus:outline-none focus:border-[#F82BA9] focus:bg-white text-xs font-mono-tech transition-colors"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#160E4B] block">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full h-11 px-4 bg-[#FFF5FA] border border-pink-200 rounded-xl text-[#160E4B] placeholder:text-slate-400 focus:outline-none focus:border-[#F82BA9] focus:bg-white text-xs transition-colors"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full h-11 a1-gradient-btn text-white font-bold text-xs rounded-full transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+              >
+                <Lock className="w-3.5 h-3.5" /> Sign In to Admin Portal
+              </button>
+            </form>
+          </div>
+
+          <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#646D82]">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>A1 Print Management System</span>
+          </div>
         </div>
-
-        {/* Auth Card Container */}
-        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-6 shadow-2xl space-y-5">
-          {error && (
-            <div className="p-3 bg-red-950/40 border border-red-800/50 rounded-lg text-xs font-medium text-red-400 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleLogin} className="space-y-4 text-xs">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300 block">
-                Username / Login ID
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. admin"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 text-xs font-mono transition-colors"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300 block">
-                Password / Passcode
-              </label>
-              <input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 text-xs transition-colors"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-            >
-              <Lock className="w-3.5 h-3.5" /> Sign In
-            </button>
-          </form>
-        </div>
-
-        {/* Footer info */}
-        <p className="text-center text-[11px] text-zinc-500">
-          A1print Studio Enterprise Admin v2.0
-        </p>
-
       </div>
     </div>
   );

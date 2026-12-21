@@ -59,7 +59,7 @@ export const DeliveryPincodeChecker: React.FC<DeliveryPincodeCheckerProps> = ({
     <div className={`space-y-4 font-sans select-none ${className}`}>
       
       {/* Pincode Input Box Card */}
-      <div className="bg-white p-5 sm:p-6 rounded-3xl border border-pink-100 shadow-sm space-y-4">
+      <div className="bg-white p-5 sm:p-6 rounded-3xl border border-[#F8C9E5] shadow-sm space-y-4">
         <h3 className="text-xl sm:text-2xl font-black text-[#160E4B] text-center font-playfair tracking-tight">
           Check Delivery Date by Pincode
         </h3>
@@ -88,7 +88,7 @@ export const DeliveryPincodeChecker: React.FC<DeliveryPincodeCheckerProps> = ({
 
           <button
             type="submit"
-            className="w-full py-3.5 bg-gradient-to-r from-[#3C187B] to-[#5C24B5] hover:from-[#2E1260] hover:to-[#4A1D93] text-white font-extrabold text-xs sm:text-sm rounded-2xl shadow-md transition-all cursor-pointer tracking-wide"
+            className="w-full py-3.5 bg-gradient-to-r from-[#2F2478] to-[#5C24B5] hover:from-[#2E1260] hover:to-[#4A1D93] text-white font-extrabold text-xs sm:text-sm rounded-2xl shadow-md transition-all cursor-pointer tracking-wide"
           >
             Check Delivery Date
           </button>
@@ -118,25 +118,25 @@ export const DeliveryPincodeChecker: React.FC<DeliveryPincodeCheckerProps> = ({
         </div>
 
         {/* Trust Badges Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px] font-bold text-gray-700">
-          <div className="p-2.5 bg-white rounded-xl border border-gray-200 flex items-center justify-center gap-1.5 shadow-2xs">
-            <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="truncate">FREE SHIPPING</span>
+        <div className="grid grid-cols-2 gap-2.5 pt-1 text-[11px] font-bold text-[#160E4B]">
+          <div className="p-2.5 bg-white rounded-xl border border-pink-100 flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap">
+            <Truck className="w-3.5 h-3.5 text-[#F82BA9] shrink-0" />
+            <span>FREE SHIPPING</span>
           </div>
 
-          <div className="p-2.5 bg-white rounded-xl border border-gray-200 flex items-center justify-center gap-1.5 shadow-2xs">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="truncate">SECURE ENCRYPTION</span>
+          <div className="p-2.5 bg-white rounded-xl border border-pink-100 flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#F82BA9] shrink-0" />
+            <span>SSL ENCRYPTED</span>
           </div>
 
-          <div className="p-2.5 bg-white rounded-xl border border-gray-200 flex items-center justify-center gap-1.5 shadow-2xs">
-            <CreditCard className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="truncate">SECURE PAYMENT</span>
+          <div className="p-2.5 bg-white rounded-xl border border-pink-100 flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap">
+            <CreditCard className="w-3.5 h-3.5 text-[#F82BA9] shrink-0" />
+            <span>SAFE PAYMENT</span>
           </div>
 
-          <div className="p-2.5 bg-white rounded-xl border border-gray-200 flex items-center justify-center gap-1.5 shadow-2xs">
-            <Headphones className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="truncate">24*7 SUPPORT</span>
+          <div className="p-2.5 bg-white rounded-xl border border-pink-100 flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap">
+            <Headphones className="w-3.5 h-3.5 text-[#F82BA9] shrink-0" />
+            <span>LIVE SUPPORT</span>
           </div>
         </div>
       </div>

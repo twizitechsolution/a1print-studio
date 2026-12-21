@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   UniversalFrameTemplate,
   ArtworkLayer,
@@ -48,6 +48,7 @@ import {
   ExternalLink,
   ArrowUp,
   ArrowDown,
+  Copy,
   Eraser,
   Shapes,
   Move,
@@ -64,6 +65,15 @@ import {
   ShapeDefinition,
   isRectangularShape,
 } from '../../lib/shapeLibrary';
+import {
+  CustomFontAsset,
+  getCustomShapes,
+  getCustomFonts,
+  syncCustomShapesFromCloud,
+  syncCustomFontsFromCloud,
+  parseSvgFileToShape,
+  uploadAndSaveCustomFont,
+} from '../../utils/customAssets';
 
 interface VisualTemplateEditorProps {
   initialTemplate?: UniversalFrameTemplate;
@@ -89,6 +99,70 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
   onSaveSuccess,
 }) => {
   const { products, addProduct, updateProduct, categories } = useCartStore();
+
+  // Persistent Custom Uploaded SVG Shapes & Custom Fonts
+  const [customShapes, setCustomShapes] = useState<ShapeDefinition[]>(() => getCustomShapes());
+  const [customFonts, setCustomFonts] = useState<CustomFontAsset[]>(() => getCustomFonts());
+  const [isUploadingAsset, setIsUploadingAsset] = useState<boolean>(false);
+  const [isFontDrawerOpen, setIsFontDrawerOpen] = useState<boolean>(false);
+  const [fontDrawerFilter, setFontDrawerFilter] = useState<'all' | 'custom'>('all');
+
+  useEffect(() => {
+    syncCustomShapesFromCloud().then((list) => setCustomShapes(list));
+    syncCustomFontsFromCloud().then((list) => setCustomFonts(list));
+  }, []);
+
+  const allShapesList = useMemo(() => [...customShapes, ...SHAPES_LIBRARY], [customShapes]);
+  const allFontNames = useMemo(() => {
+    const customNames = customFonts.map((f) => f.name);
+    return Array.from(new Set([...customNames, ...AVAILABLE_FONTS]));
+  }, [customFonts]);
+
+  const handleUploadCustomSvgShape = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsUploadingAsset(true);
+    try {
+      const shape = await parseSvgFileToShape(file);
+      setCustomShapes((prev) => [shape, ...prev]);
+      setShapeDrawerCategory('custom');
+      if (selectedSlot) {
+        handleApplyShape(shape);
+      }
+      alert(`Custom SVG shape "${shape.name}" saved! It will remain available whenever you edit templates.`);
+    } catch (err: any) {
+      alert(err?.message || 'Could not parse SVG shape.');
+    } finally {
+      setIsUploadingAsset(false);
+    }
+  };
+
+  const handleUploadCustomFont = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsUploadingAsset(true);
+    try {
+      const font = await uploadAndSaveCustomFont(file);
+      setCustomFonts((prev) => [font, ...prev.filter((f) => f.name !== font.name)]);
+      if (selectedZone) {
+        const next = {
+          ...template,
+          textZones: template.textZones.map((z) =>
+            z.id === selectedZone.id ? { ...z, fontFamily: font.name } : z
+          ),
+        };
+        setTemplate(next);
+        pushHistory(next);
+      }
+      alert(`Custom font "${font.name}" saved and added to your font list!`);
+    } catch (err: any) {
+      alert(err?.message || 'Could not load font file.');
+    } finally {
+      setIsUploadingAsset(false);
+    }
+  };
 
   // 1. Template State with History Stack
   const defaultBaseTemplate: UniversalFrameTemplate = {
@@ -236,13 +310,53 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
   const [isSpacePressed, setIsSpacePressed] = useState<boolean>(false);
   const [isHandToolActive, setIsHandToolActive] = useState<boolean>(false);
 
-  // Keyboard shortcut listener for Spacebar Hand Tool (Photoshop style)
+  // Keyboard shortcuts: Spacebar Hand Tool + Arrow Keys to nudge selected shape/photo/text layer!
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
       if (e.code === 'Space' && !e.repeat) {
         setIsSpacePressed(true);
+        return;
+      }
+
+      if (selectedLayer && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        const step = e.shiftKey ? 2 : 0.5;
+        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+
+        setTemplate((prev) => {
+          if (selectedLayer.type === 'slot') {
+            return {
+              ...prev,
+              photoSlots: prev.photoSlots.map((s) =>
+                s.id === selectedLayer.id
+                  ? {
+                      ...s,
+                      x: Math.max(0, Math.min(100, Number((s.x + dx).toFixed(2)))),
+                      y: Math.max(0, Math.min(100, Number((s.y + dy).toFixed(2)))),
+                    }
+                  : s
+              ),
+            };
+          }
+          if (selectedLayer.type === 'zone') {
+            return {
+              ...prev,
+              textZones: prev.textZones.map((z) =>
+                z.id === selectedLayer.id
+                  ? {
+                      ...z,
+                      x: Math.max(0, Math.min(100, Number((z.x + dx).toFixed(2)))),
+                      y: Math.max(0, Math.min(100, Number((z.y + dy).toFixed(2)))),
+                    }
+                  : z
+              ),
+            };
+          }
+          return prev;
+        });
       }
     };
     const handleKeyUp = (e: KeyboardEvent) => {
@@ -256,7 +370,7 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, []);
+  }, [selectedLayer]);
 
   // 4. Drag / Resize / Rotate Interaction State
   const [activeDrag, setActiveDrag] = useState<{
@@ -1584,34 +1698,38 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
     selectedLayer?.type === 'zone' ? template.textZones.find((z) => z.id === selectedLayer.id) : null;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-80px)] min-h-[700px] bg-slate-950 text-slate-100 select-none overflow-hidden font-sans">
-      {/* 1. Header Toolbar */}
-      <header className="h-14 border-b border-slate-800 bg-slate-900/90 px-4 flex items-center justify-between z-20 shrink-0">
-        <div className="flex items-center gap-3">
+    <div className="flex flex-col h-screen w-screen bg-[#FFF8FC] dark:bg-[#0D0A1E] text-[#160E4B] dark:text-slate-100 select-none overflow-hidden font-jost">
+      {/* 1. Dedicated Full-Screen Studio Header Toolbar (Canva / Photoshop Layout) */}
+      <header className="h-16 border-b border-[#F3D5E8] dark:border-slate-800 bg-white dark:bg-[#130E2A] px-4 sm:px-5 flex items-center justify-between gap-4 z-20 shrink-0 shadow-[0_2px_12px_rgba(22,14,75,0.04)]">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onExit}
-            className="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors"
-            title="Exit Editor"
+            className="h-9 px-3 hover:bg-[#FEEDF7] dark:hover:bg-slate-800 rounded-xl border border-[#F3D5E8] dark:border-slate-700 text-[#160E4B] dark:text-slate-200 text-xs font-bold transition-colors inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+            title="Back to Catalog"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4 text-[#F82BA9]" />
+            <span className="hidden sm:inline">Back</span>
           </button>
-          <div>
+
+          <div className="h-6 w-[1px] bg-[#F3D5E8] dark:bg-slate-700 hidden sm:block shrink-0" />
+
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-white tracking-wide truncate max-w-xs">
+              <span className="text-sm sm:text-base font-bold text-[#160E4B] dark:text-white tracking-tight truncate max-w-[200px] sm:max-w-xs">
                 {template.title || 'Untitled Template'}
               </span>
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${
                   template.status === 'published'
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30'
+                    : 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30'
                 }`}
               >
                 {template.status || 'draft'}
               </span>
             </div>
-            <div className="text-[10px] text-slate-400 font-mono">
-              ID: {template.id} {template.productId ? `• Product: ${template.productId}` : ''}
+            <div className="text-[10px] text-[#646D82] dark:text-slate-400 font-mono truncate max-w-[280px] sm:max-w-md">
+              {template.id} {template.productId ? `• ${template.productId}` : ''}
             </div>
           </div>
         </div>
@@ -1638,12 +1756,12 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
           </div>
         )}
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        {/* Action Buttons (Crisp Single-Line Toolbar) */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={handleUndo}
             disabled={historyIdx <= 0}
-            className="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
+            className="h-9 w-9 inline-flex items-center justify-center hover:bg-[#FEEDF7] dark:hover:bg-slate-800 rounded-lg border border-[#F3D5E8] dark:border-slate-700 text-[#160E4B] dark:text-slate-300 disabled:opacity-35 transition-colors cursor-pointer"
             title="Undo"
           >
             <RotateCcw className="w-4 h-4" />
@@ -1651,36 +1769,34 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
           <button
             onClick={handleRedo}
             disabled={historyIdx >= history.length - 1}
-            className="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
+            className="h-9 w-9 inline-flex items-center justify-center hover:bg-[#FEEDF7] dark:hover:bg-slate-800 rounded-lg border border-[#F3D5E8] dark:border-slate-700 text-[#160E4B] dark:text-slate-300 disabled:opacity-35 transition-colors cursor-pointer"
             title="Redo"
           >
             <RotateCw className="w-4 h-4" />
           </button>
 
-          <div className="h-5 w-[1px] bg-slate-800 mx-1" />
+          <div className="h-6 w-[1px] bg-[#F3D5E8] dark:bg-slate-700 mx-0.5 hidden sm:block" />
 
           {/* Canva Studio Integration Button */}
           <button
             type="button"
             onClick={() => setIsCanvaModalOpen(true)}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#7D2AE8] via-[#00C4CC] to-[#0074E4] hover:opacity-95 text-white shadow-md shadow-purple-600/20 flex items-center gap-1.5 transition-all cursor-pointer"
+            className="h-9 px-3.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#7D2AE8] via-[#00C4CC] to-[#0074E4] hover:opacity-95 text-white shadow-sm inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
             title="Edit artwork directly in Canva"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span>Edit in Canva</span>
           </button>
 
-          <div className="h-5 w-[1px] bg-slate-800 mx-1" />
-
           {/* Dual Pill Status Selector */}
-          <div className="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-xs">
+          <div className="hidden md:flex items-center bg-[#FFF5FA] dark:bg-slate-950 p-1 rounded-lg border border-[#F3D5E8] dark:border-slate-800 text-xs shrink-0">
             <button
               type="button"
               onClick={() => setTemplate((prev) => ({ ...prev, status: 'draft' }))}
-              className={`px-2.5 py-1 rounded-md font-semibold transition-all ${
+              className={`px-2.5 py-1 rounded-md font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 template.status !== 'published'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-xs'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
+                  : 'text-[#646D82] dark:text-slate-400 hover:text-[#160E4B] dark:hover:text-slate-200'
               }`}
             >
               Draft
@@ -1688,10 +1804,10 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
             <button
               type="button"
               onClick={() => setTemplate((prev) => ({ ...prev, status: 'published' }))}
-              className={`px-2.5 py-1 rounded-md font-bold transition-all flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-md font-bold transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 template.status === 'published'
-                  ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-[#646D82] dark:text-slate-400 hover:text-[#160E4B] dark:hover:text-slate-200'
               }`}
             >
               <CheckCircle2 className="w-3 h-3 text-white" />
@@ -1702,9 +1818,9 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-600/20 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
+            className="h-9 px-4 rounded-lg text-xs font-bold a1-gradient-btn text-white shadow-md inline-flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Save className="w-4 h-4" />
+            <Save className="w-4 h-4 shrink-0" />
             <span>{isSaving ? 'Saving...' : 'Save Template'}</span>
           </button>
         </div>
@@ -1713,19 +1829,28 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
       {/* 2. Main Workspace Layout: Canvas (70%) + Property Panel (30%) */}
       <div className="flex flex-1 overflow-hidden">
         {/* LEFT PANE: 70% Interactive Canvas Workspace */}
-        <div className="flex-[7] flex flex-col bg-slate-950 relative border-r border-slate-800">
-          {/* Canvas Floating Toolbar */}
-          <div className="absolute top-4 left-4 z-10 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md border border-slate-800 p-1.5 rounded-xl shadow-2xl">
+        <div className="flex-[7] flex flex-col bg-[#F5EDF3] dark:bg-[#0D0A1E] relative border-r border-[#F3D5E8] dark:border-slate-800">
+          {/* Docked Studio Tool Strip (No overlap over canvas artwork!) */}
+          <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-[#130E2A] border-b border-[#F3D5E8] dark:border-slate-800 px-4 py-2 z-10 shrink-0">
             <button
               onClick={() => setIsShapeDrawerOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-pink-600/20 hover:bg-pink-600/40 text-pink-300 text-xs font-bold flex items-center gap-1.5 border border-pink-500/30 transition-colors cursor-pointer"
-              title="Frames & Shapes Library (Canva-style vector shapes for photo slots)"
+              className="h-8 px-3 rounded-lg bg-[#FEEDF7] dark:bg-pink-600/20 hover:bg-pink-200/70 dark:hover:bg-pink-600/35 text-[#F82BA9] dark:text-pink-300 text-xs font-bold flex items-center gap-1.5 border border-[#F3B4DA] dark:border-pink-500/30 transition-colors cursor-pointer whitespace-nowrap"
+              title="Frames & Shapes Library (Canva-style vector shapes & custom SVG upload)"
             >
-              <Shapes className="w-3.5 h-3.5 text-pink-400" />
-              <span>Frames & Shapes</span>
+              <Shapes className="w-3.5 h-3.5 text-[#F82BA9]" />
+              <span>Frames &amp; Shapes</span>
             </button>
 
-            <div className="h-4 w-[1px] bg-slate-800 mx-1" />
+            <button
+              onClick={() => setIsFontDrawerOpen(true)}
+              className="h-8 px-3 rounded-lg bg-[#FFF5FA] dark:bg-indigo-600/20 hover:bg-[#FEEDF7] dark:hover:bg-indigo-600/35 text-[#3C187B] dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5 border border-[#F3D5E8] dark:border-indigo-500/30 transition-colors cursor-pointer whitespace-nowrap"
+              title="Open Fonts Library & Upload Custom Fonts (.ttf, .otf, .woff, .woff2, .svg)"
+            >
+              <Type className="w-3.5 h-3.5 text-[#3C187B] dark:text-indigo-400" />
+              <span>Upload Font</span>
+            </button>
+
+            <div className="h-4 w-[1px] bg-[#F3D5E8] dark:bg-slate-700 mx-0.5 hidden sm:block" />
 
             {/* Replace Base Artwork */}
             <input
@@ -1737,10 +1862,10 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
             />
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-[#FFF5FA] dark:bg-slate-800 hover:bg-[#FEEDF7] dark:hover:bg-slate-700 text-[#160E4B] dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-[#F3D5E8] dark:border-slate-700 transition-colors cursor-pointer whitespace-nowrap"
               title="Replace Base Artwork (Replaces Z:0 layer & auto-resizes canvas to image ratio)"
             >
-              <Upload className="w-3.5 h-3.5 text-blue-400" />
+              <Upload className="w-3.5 h-3.5 text-[#3C187B] dark:text-blue-400" />
               <span>Replace Base Artwork</span>
             </button>
 
@@ -1754,10 +1879,10 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
             />
             <button
               onClick={() => additionalLayerInputRef.current?.click()}
-              className="px-2.5 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 text-xs font-bold flex items-center gap-1.5 border border-purple-500/30 transition-colors cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-purple-50 dark:bg-purple-600/20 hover:bg-purple-100 dark:hover:bg-purple-600/35 text-[#3C187B] dark:text-purple-300 text-xs font-bold flex items-center gap-1.5 border border-purple-200 dark:border-purple-500/30 transition-colors cursor-pointer whitespace-nowrap"
               title="Add Transparent Artwork Overlay PNG (Always adds new layer, defaults to highest layer + 1)"
             >
-              <Layers className="w-3.5 h-3.5 text-purple-400" />
+              <Layers className="w-3.5 h-3.5 text-[#3C187B] dark:text-purple-400" />
               <span>+ Add Overlay Layer</span>
             </button>
 
@@ -1913,8 +2038,8 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
           </div>
         </div>
 
-        {/* RIGHT PANE: 30% Contextual Property Panel */}
-        <div className="flex-[3] max-w-sm w-full bg-slate-900 border-l border-slate-800 flex flex-col overflow-y-auto">
+        {/* RIGHT PANE: 30% Contextual Property Panel (Theme-Matched Light & Dark!) */}
+        <div className="a1-studio-inspector flex-[3] max-w-sm w-full bg-white dark:bg-[#130E2A] border-l border-[#F3D5E8] dark:border-slate-800 flex flex-col overflow-y-auto">
           {/* Panel Header with Navigation Tabs */}
           <div className="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-10">
             <div className="p-2.5 flex items-center justify-between border-b border-slate-800/60">
@@ -1987,11 +2112,11 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                       Storefront order. Use ▲ / ▼ to rearrange sequence.
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={handleAddPhotoSlot}
-                      className="px-2 py-0.5 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 rounded text-[10px] font-bold border border-indigo-500/40 cursor-pointer transition-colors"
+                      className="px-2.5 py-1 bg-[#3C187B] hover:bg-[#2F2478] text-white rounded-md text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap shadow-xs"
                       title="Add Photo Slot"
                     >
                       + Photo
@@ -1999,7 +2124,7 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                     <button
                       type="button"
                       onClick={handleAddTextZone}
-                      className="px-2 py-0.5 bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-300 rounded text-[10px] font-bold border border-cyan-500/40 cursor-pointer transition-colors"
+                      className="px-2.5 py-1 bg-[#F82BA9] hover:bg-[#D61B90] text-white rounded-md text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap shadow-xs"
                       title="Add Text Zone"
                     >
                       + Text
@@ -2021,8 +2146,8 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                           key={el.id}
                           className={`flex items-center justify-between p-2 rounded-lg border transition-all text-xs ${
                             isSelected
-                              ? 'bg-cyan-950/40 border-cyan-500 ring-1 ring-cyan-500/50 text-white'
-                              : 'bg-slate-900/80 border-slate-800/80 hover:border-slate-700 text-slate-300'
+                              ? 'bg-[#FEEDF7] dark:bg-pink-950/35 border-[#F82BA9] ring-1 ring-[#F82BA9]/40 text-[#160E4B] dark:text-white font-semibold'
+                              : 'bg-white dark:bg-slate-900/80 border-[#F3D5E8] dark:border-slate-800/80 hover:border-[#F82BA9]/50 text-[#160E4B] dark:text-slate-300'
                           }`}
                         >
                           <button
@@ -2052,6 +2177,48 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                           </button>
 
                           <div className="flex items-center gap-1 shrink-0 ml-2">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const newId = `${el.type === 'slot' ? 'slot' : 'zone'}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+                                if (el.type === 'slot') {
+                                  const orig = template.photoSlots.find((s) => s.id === el.id);
+                                  if (!orig) return;
+                                  const copy: PhotoSlotConfig = {
+                                    ...orig,
+                                    id: newId,
+                                    label: `${orig.label || 'Photo Slot'} Copy`,
+                                    x: Math.min(95, (orig.x || 50) + 3),
+                                    y: Math.min(95, (orig.y || 50) + 3),
+                                    zIndex: (template.photoSlots.length + template.textZones.length) + 2,
+                                  };
+                                  const next = { ...template, photoSlots: [...template.photoSlots, copy] };
+                                  setTemplate(next);
+                                  pushHistory(next);
+                                  setSelectedLayer({ type: 'slot', id: newId });
+                                } else {
+                                  const orig = template.textZones.find((z) => z.id === el.id);
+                                  if (!orig) return;
+                                  const copy: TextZoneConfig = {
+                                    ...orig,
+                                    id: newId,
+                                    label: `${orig.label || 'Text Zone'} Copy`,
+                                    x: Math.min(95, (orig.x || 50) + 3),
+                                    y: Math.min(95, (orig.y || 50) + 3),
+                                    zIndex: (template.photoSlots.length + template.textZones.length) + 2,
+                                  };
+                                  const next = { ...template, textZones: [...template.textZones, copy] };
+                                  setTemplate(next);
+                                  pushHistory(next);
+                                  setSelectedLayer({ type: 'zone', id: newId });
+                                }
+                              }}
+                              className="p-1 rounded bg-[#FEEDF7] dark:bg-slate-800 hover:bg-pink-200 dark:hover:bg-slate-700 text-[#F82BA9] dark:text-pink-300 cursor-pointer transition-colors"
+                              title="Duplicate / Copy Layer"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
                             <button
                               type="button"
                               disabled={index === 0}
@@ -2188,7 +2355,7 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsShapeDrawerOpen(true)}
-                      className="flex-1 py-1.5 px-3 bg-pink-600/20 hover:bg-pink-600/30 text-pink-300 border border-pink-500/40 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="flex-1 py-1.5 px-3 bg-[#FEEDF7] hover:bg-pink-200/70 text-[#F82BA9] border border-[#F3B4DA] dark:bg-pink-900/30 dark:text-pink-300 dark:border-pink-500/40 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Shapes className="w-3.5 h-3.5" />
                       <span>{selectedSlot.shapeId ? 'Change Frame Shape' : 'Choose Frame Shape'}</span>
@@ -2564,10 +2731,10 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                           setTemplate(next);
                           pushHistory(next);
                         }}
-                        className={`px-1.5 py-1 text-[10px] font-medium rounded-md border transition-all cursor-pointer ${
+                        className={`px-1.5 py-1.5 text-[10px] font-semibold rounded-md border transition-all cursor-pointer ${
                           (selectedSlot.borderRadius ?? 0) === preset.val
-                            ? 'bg-indigo-600/30 border-indigo-500 text-indigo-300 font-bold'
-                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                            ? 'bg-[#F82BA9] border-[#F82BA9] text-white font-bold shadow-xs'
+                            : 'bg-[#FFF5FA] dark:bg-slate-900 border-[#F3D5E8] dark:border-slate-800 text-[#160E4B] dark:text-slate-300 hover:border-[#F82BA9]/50 hover:bg-[#FEEDF7] dark:hover:bg-slate-800'
                         }`}
                       >
                         {preset.label}
@@ -2864,7 +3031,7 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                       }}
                       className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-white font-medium focus:border-cyan-500 outline-none cursor-pointer text-xs"
                     >
-                      {AVAILABLE_FONTS.map((f) => (
+                      {allFontNames.map((f) => (
                         <option key={f} value={f}>
                           {f}
                         </option>
@@ -3111,12 +3278,12 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                 </div>
 
                 {/* Educational Callout: Real Alpha Cutout Principle */}
-                <div className="bg-purple-950/40 p-3 rounded-xl border border-purple-500/30 text-[11px] text-purple-200/90 space-y-1">
-                  <div className="font-bold flex items-center gap-1.5 text-purple-300">
-                    <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                <div className="bg-[#FEEDF7] dark:bg-purple-950/40 p-3 rounded-xl border border-[#F3B4DA] dark:border-purple-500/30 text-[11px] text-[#160E4B] dark:text-purple-200/90 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5 text-[#3C187B] dark:text-purple-300">
+                    <Sparkles className="w-3.5 h-3.5 text-[#F82BA9] dark:text-purple-400" />
                     <span>Alpha Transparency Rule</span>
                   </div>
-                  <p className="text-[10px] text-purple-300/80 leading-relaxed">
+                  <p className="text-[10px] text-[#54595F] dark:text-purple-300/80 leading-relaxed">
                     Cutouts in PNGs must have 100% transparent pixels (Layer Mask in Photoshop). Set artwork layer Z-Index higher than photo slots (e.g. Z: 10 vs Z: 1) so the PNG frame sits on top of rectangular photos.
                   </p>
                 </div>
@@ -3554,10 +3721,10 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
         }}
       />
 
-      {/* Canva-Style Frames & Shapes Library Modal */}
+      {/* Canva-Style Frames & Shapes Library Modal (Matches Fonts Library Light/Dark Theme!) */}
       {isShapeDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="relative bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden font-sans">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#160E4B]/55 backdrop-blur-xs animate-fadeIn">
+          <div className="a1-studio-inspector relative bg-white dark:bg-[#15112B] border border-[#F3D5E8] dark:border-slate-700/80 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden font-jost">
             {/* Header */}
             <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
               <div className="flex items-center gap-2.5">
@@ -3598,10 +3765,19 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                     : 'bg-slate-800/60 text-slate-300 hover:bg-slate-800'
                 }`}
               >
-                All Shapes ({SHAPES_LIBRARY.length})
+                All Shapes ({allShapesList.length})
               </button>
+              <label className="px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap bg-[#F82BA9] hover:bg-[#D61B90] text-white cursor-pointer inline-flex items-center gap-1.5 shadow-sm transition-colors">
+                <span>+ Upload SVG Shape</span>
+                <input
+                  type="file"
+                  accept=".svg"
+                  onChange={handleUploadCustomSvgShape}
+                  className="hidden"
+                />
+              </label>
               {SHAPE_CATEGORIES.map((cat) => {
-                const count = SHAPES_LIBRARY.filter((s) => s.category === cat.id).length;
+                const count = allShapesList.filter((s) => s.category === cat.id).length;
                 return (
                   <button
                     key={cat.id}
@@ -3637,7 +3813,7 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
               )}
 
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
-                {SHAPES_LIBRARY.filter(
+                {allShapesList.filter(
                   (s) => shapeDrawerCategory === 'all' || s.category === shapeDrawerCategory
                 ).map((shape) => {
                   const isSelected = selectedSlot?.shapeId === shape.id;
@@ -3665,6 +3841,149 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                 type="button"
                 onClick={() => setIsShapeDrawerOpen(false)}
                 className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-semibold transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DEDICATED FONTS LIBRARY & UPLOAD MODAL (Matches Frames & Shapes Drawer!) */}
+      {isFontDrawerOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#160E4B]/55 backdrop-blur-xs">
+          <div className="w-full max-w-2xl bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+            {/* Modal Header */}
+            <div className="px-5 py-4 border-b border-[#F3D5E8] dark:border-slate-800 flex items-center justify-between bg-[#FFF5FA] dark:bg-[#130E2A]">
+              <div>
+                <h3 className="text-base font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
+                  <Type className="w-4 h-4 text-[#F82BA9]" />
+                  <span>Fonts Library &amp; Custom Upload</span>
+                </h3>
+                <p className="text-xs text-[#646D82] dark:text-slate-400 mt-0.5">
+                  Pick any font to preview or apply to your selected text zone, or upload your own font file.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFontDrawerOpen(false)}
+                className="w-8 h-8 rounded-full hover:bg-[#FEEDF7] dark:hover:bg-slate-800 flex items-center justify-center text-[#160E4B] dark:text-slate-300 cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Filter & Upload Bar */}
+            <div className="px-5 py-3 border-b border-[#F3D5E8] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#15112B]">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFontDrawerFilter('all')}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    fontDrawerFilter === 'all'
+                      ? 'bg-[#160E4B] text-white'
+                      : 'bg-[#FFF5FA] dark:bg-slate-800 text-[#160E4B] dark:text-slate-300 border border-[#F3D5E8] dark:border-slate-700'
+                  }`}
+                >
+                  All Fonts ({allFontNames.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFontDrawerFilter('custom')}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    fontDrawerFilter === 'custom'
+                      ? 'bg-[#160E4B] text-white'
+                      : 'bg-[#FFF5FA] dark:bg-slate-800 text-[#160E4B] dark:text-slate-300 border border-[#F3D5E8] dark:border-slate-700'
+                  }`}
+                >
+                  My Uploaded Fonts ({customFonts.length})
+                </button>
+              </div>
+
+              <label className="h-9 px-4 rounded-lg text-xs font-bold a1-gradient-btn text-white cursor-pointer inline-flex items-center gap-1.5 shadow-sm">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{isUploadingAsset ? 'Uploading...' : '+ Upload Font'}</span>
+                <input
+                  type="file"
+                  accept=".ttf,.otf,.woff,.woff2,.svg"
+                  onChange={handleUploadCustomFont}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {/* Font Cards Grid */}
+            <div className="p-5 overflow-y-auto flex-1 bg-[#FFF8FC] dark:bg-[#0D0A1E]">
+              {!selectedZone && (
+                <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-800 dark:text-amber-300 font-medium">
+                  Select a text layer on the canvas to apply a font directly. Uploaded fonts are saved automatically for future edits.
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(fontDrawerFilter === 'custom' ? customFonts.map((f) => f.name) : allFontNames).map((fontName) => {
+                  const isCustom = customFonts.some((f) => f.name === fontName);
+                  const isSelected = selectedZone?.fontFamily === fontName;
+                  return (
+                    <button
+                      key={fontName}
+                      type="button"
+                      onClick={() => {
+                        if (selectedZone) {
+                          const next = {
+                            ...template,
+                            textZones: template.textZones.map((z) =>
+                              z.id === selectedZone.id ? { ...z, fontFamily: fontName } : z
+                            ),
+                          };
+                          setTemplate(next);
+                          pushHistory(next);
+                          setStatusMessage({ text: `Font changed to "${fontName}"`, type: 'success' });
+                          setTimeout(() => setStatusMessage(null), 2000);
+                        }
+                        setIsFontDrawerOpen(false);
+                      }}
+                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                        isSelected
+                          ? 'bg-[#FEEDF7] dark:bg-pink-950/30 border-[#F82BA9] ring-2 ring-[#F82BA9]/25'
+                          : 'bg-white dark:bg-[#15112B] border-[#F3D5E8] dark:border-slate-800 hover:border-[#F82BA9]/60 hover:shadow-md'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#160E4B] dark:text-white truncate">{fontName}</span>
+                        {isCustom && (
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#F82BA9] text-white shrink-0">
+                            Uploaded
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className="text-2xl text-[#160E4B] dark:text-slate-100 leading-tight truncate"
+                        style={{ fontFamily: `"${fontName}", serif` }}
+                      >
+                        A1 Print Preview
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {fontDrawerFilter === 'custom' && customFonts.length === 0 && (
+                <div className="text-center py-12 space-y-2 text-xs text-[#646D82] dark:text-slate-400">
+                  <p className="font-bold text-sm text-[#160E4B] dark:text-white">No custom fonts uploaded yet</p>
+                  <p>Click <strong>+ Upload Font</strong> above to add a `.ttf`, `.otf`, `.woff`, `.woff2`, or `.svg` font.</p>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3 border-t border-[#F3D5E8] dark:border-slate-800 bg-white dark:bg-[#130E2A] flex items-center justify-between text-xs text-[#646D82] dark:text-slate-400">
+              <span>Supported: .ttf, .otf, .woff, .woff2, .svg</span>
+              <button
+                type="button"
+                onClick={() => setIsFontDrawerOpen(false)}
+                className="px-4 py-1.5 bg-[#FFF5FA] dark:bg-slate-800 hover:bg-[#FEEDF7] dark:hover:bg-slate-700 text-[#160E4B] dark:text-white border border-[#F3D5E8] dark:border-slate-700 rounded-lg font-semibold transition-colors cursor-pointer"
               >
                 Close
               </button>

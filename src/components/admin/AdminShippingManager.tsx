@@ -64,7 +64,7 @@ export const AdminShippingManager: React.FC = () => {
     <div className="space-y-6 font-jost">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-playfair text-xl font-bold text-white flex items-center gap-2">
+          <h3 className="font-playfair text-xl font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
             <Truck className="w-5 h-5 text-cyan-400" /> Shipping & Delivery Rules Manager
           </h3>
           <p className="text-xs text-gray-400">Manage delivery partners, shipping charges by pincode/city, and free shipping thresholds.</p>
@@ -72,8 +72,8 @@ export const AdminShippingManager: React.FC = () => {
       </div>
 
       {/* Add New Rule Card */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] space-y-4 shadow-xl">
-        <h4 className="font-bold text-sm text-white flex items-center gap-2">
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-4 shadow-xl">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
           <Plus className="w-4 h-4 text-emerald-400" /> Add Shipping Zone Rule
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -83,7 +83,7 @@ export const AdminShippingManager: React.FC = () => {
               placeholder="Zone / City / Pincode Name (e.g. Hyderabad Local)"
               value={regionName}
               onChange={(e) => setRegionName(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden"
             />
           </div>
           <div className="sm:col-span-3">
@@ -92,14 +92,14 @@ export const AdminShippingManager: React.FC = () => {
               placeholder="Shipping Charge (₹)"
               value={charge}
               onChange={(e) => setCharge(Number(e.target.value))}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3 py-2 rounded-xl text-xs text-white focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-2 rounded-xl text-xs text-white focus:outline-hidden"
             />
           </div>
           <div className="sm:col-span-2">
             <select
               value={courier}
               onChange={(e) => setCourier(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3 py-2 rounded-xl text-xs text-white focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-2 rounded-xl text-xs text-white focus:outline-hidden"
             >
               <option value="Delhivery">Delhivery</option>
               <option value="BlueDart">BlueDart</option>
@@ -119,8 +119,8 @@ export const AdminShippingManager: React.FC = () => {
       </div>
 
       {/* Rules List */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] shadow-xl space-y-3">
-        <h4 className="font-bold text-sm text-white">Active Delivery Zones ({rules.length})</h4>
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl space-y-3">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white">Active Delivery Zones ({rules.length})</h4>
         <div className="divide-y divide-[#262E4A]">
           {rules.map((r) => (
             <div key={r.id} className="py-3 flex items-center justify-between gap-3 text-xs">
@@ -129,7 +129,7 @@ export const AdminShippingManager: React.FC = () => {
                   <MapPin className="w-4 h-4" />
                 </div>
                 <div>
-                  <h5 className="font-bold text-white text-xs">{r.regionName}</h5>
+                  <h5 className="font-bold text-[#160E4B] dark:text-white text-xs">{r.regionName}</h5>
                   <span className="text-[10px] text-gray-400 font-mono">
                     Courier: {r.courierPartner} • SLA: {r.estimatedDays}
                   </span>

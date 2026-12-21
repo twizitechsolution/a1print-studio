@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Product, CartItem, Order } from './types';
+import { Product, Order } from './types';
 import { useCartStore } from './store/useCartStore';
 import { compressImageBase64 } from './utils/imageCompressor';
 
@@ -20,10 +20,10 @@ import { ContactPage } from './pages/ContactPage';
 import { OrderTrackingPage } from './pages/OrderTrackingPage';
 
 import { CartDrawer } from './components/cart/CartDrawer';
-import { ProductGrid } from './components/catalog/ProductGrid';
 import { ShopProductGrid } from './components/catalog/ShopProductGrid';
 import { CustomerAuthModal } from './components/auth/CustomerAuthModal';
 import { CanvaFieldSyncApp } from './canva-app/CanvaFieldSyncApp';
+import { syncCustomFontsFromCloud } from './utils/customAssets';
 
 export const App: React.FC = () => {
   // Check if loaded for Canva App side-panel
@@ -60,14 +60,20 @@ export const App: React.FC = () => {
   const activeProduct = selectedProduct || (products && products.length > 0 ? products[0] : null);
 
   useEffect(() => {
+    syncCustomFontsFromCloud().catch(() => {});
+  }, []);
+
+  useEffect(() => {
     const handlePopState = () => {
       if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
         setCurrentPage('admin');
+      } else if (currentPage === 'admin') {
+        setCurrentPage('home');
       }
     };
     window.addEventListener('popstate', handlePopState);
 
-    // Direct Product Share Link URL Handler (For Instagram & Facebook Ads)
+    // Direct Product Share Link URL Handler (For Ads / Direct Links)
     const params = new URLSearchParams(window.location.search);
     const prodIdParam = params.get('product');
     if (prodIdParam && products && products.length > 0) {
@@ -84,13 +90,8 @@ export const App: React.FC = () => {
   const handleNavigate = (page: string, param?: string) => {
     if (page === 'admin') {
       window.history.pushState({}, '', '/admin');
-    } else if (page === 'my-order') {
-      setCurrentPage('my-order');
-      return;
-    } else {
-      if (window.location.pathname === '/admin') {
-        window.history.pushState({}, '', '/');
-      }
+    } else if (window.location.pathname === '/admin') {
+      window.history.pushState({}, '', '/');
     }
 
     setCurrentPage(page);
@@ -115,22 +116,26 @@ export const App: React.FC = () => {
       const prod = activeProduct;
       const isA3 = String(selectedSize).toUpperCase().includes('A3');
       const sizeOpt = prod?.sizes?.find((s) =>
-        isA3 ? (s.id.toLowerCase().includes('a3') || s.name.toUpperCase().includes('A3')) : (s.id.toLowerCase().includes('a4') || s.name.toUpperCase().includes('A4'))
-      ) || (isA3 ? {
-        id: 'size-a3',
-        name: 'A3 (12x18 Inch)',
-        dimensions: '12x18 Inch',
-        price: 999,
-        originalPrice: 1499,
-        discountPercentage: 33,
-      } : {
-        id: 'size-a4',
-        name: 'A4 (8x12 Inch)',
-        dimensions: '8x12 Inch',
-        price: 699,
-        originalPrice: 999,
-        discountPercentage: 30,
-      });
+        isA3
+          ? s.id.toLowerCase().includes('a3') || s.name.toUpperCase().includes('A3')
+          : s.id.toLowerCase().includes('a4') || s.name.toUpperCase().includes('A4')
+      ) || (isA3
+        ? {
+            id: 'size-a3',
+            name: 'A3 (12x18 Inch)',
+            dimensions: '12x18 Inch',
+            price: 999,
+            originalPrice: 1499,
+            discountPercentage: 33,
+          }
+        : {
+            id: 'size-a4',
+            name: 'A4 (8x12 Inch)',
+            dimensions: '8x12 Inch',
+            price: 699,
+            originalPrice: 999,
+            discountPercentage: 30,
+          });
       const frameOpt = prod?.frames?.[0] || {
         id: 'classic-black',
         name: 'Classic Black Wood',
@@ -163,14 +168,22 @@ export const App: React.FC = () => {
         ...textValues,
       };
 
-      const firstPhoto = Object.values(compressedPhotoValues).find((val) => val && val.length > 0) || prod?.thumbnail || '';
+      const firstPhoto =
+        Object.values(compressedPhotoValues).find((val) => val && val.length > 0) || '';
 
       const cartItemData = {
         product: prod,
         selectedSize: sizeOpt,
         selectedFrame: frameOpt,
         uploadedPhotoUrl: firstPhoto,
-        customizedFramePreviewUrl: (customizedFramePreviewUrl && (customizedFramePreviewUrl.startsWith('data:image') || customizedFramePreviewUrl.startsWith('http://') || customizedFramePreviewUrl.startsWith('https://')) && !customizedFramePreviewUrl.includes('[COMPRESSED_FIRESTORE_PREVIEW]') ? customizedFramePreviewUrl : ''),
+        customizedFramePreviewUrl:
+          customizedFramePreviewUrl &&
+          (customizedFramePreviewUrl.startsWith('data:image') ||
+            customizedFramePreviewUrl.startsWith('http://') ||
+            customizedFramePreviewUrl.startsWith('https://')) &&
+          !customizedFramePreviewUrl.includes('[COMPRESSED_FIRESTORE_PREVIEW]')
+            ? customizedFramePreviewUrl
+            : '',
         customTextValues: mergedValues,
         customPhotoValues: compressedPhotoValues,
         frameTemplateId: frameTemplateId || prod?.linkedFrameTemplateId,
@@ -198,12 +211,12 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFC] font-jost text-gray-900 flex flex-col justify-between select-none">
-      
+    <div className="min-h-screen bg-white font-jost text-[#160E4B] flex flex-col justify-between">
       {/* Top Main Navigation Header */}
       {currentPage !== 'admin' && (
         <Header
           cartCount={totalItems}
+          currentPage={currentPage}
           onNavigate={handleNavigate}
           onOpenCart={() => setIsCartDrawerOpen(true)}
         />
@@ -219,12 +232,25 @@ export const App: React.FC = () => {
         )}
 
         {(currentPage === 'catalog' || currentPage === 'shop') && (
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-            <div className="text-center space-y-2">
-              <h1 className="font-playfair text-3xl sm:text-4xl font-extrabold text-[#160E4B]">Custom Photo Frames & Collage Gifts</h1>
-              <p className="text-xs text-gray-500 max-w-xl mx-auto">Explore premium handcrafted frames with 300 GSM archival paper and shatter-proof acrylic glass overlay.</p>
+          <div className="bg-[#FFF5FA]/50 min-h-screen">
+            <div className="a1-hero-bg border-b border-pink-100 py-10 sm:py-12 px-4 sm:px-6 lg:px-8 text-center">
+              <div className="max-w-3xl mx-auto space-y-2">
+                <div className="flex items-center justify-center gap-2 text-[#F82BA9]">
+                  <span className="h-[1.5px] w-10 bg-[#F82BA9]/60 rounded-full" />
+                  <span className="text-xs font-bold uppercase tracking-[0.2em]">A1 Print Shop</span>
+                  <span className="h-[1.5px] w-10 bg-[#F82BA9]/60 rounded-full" />
+                </div>
+                <h1 className="font-playfair text-3xl sm:text-5xl font-extrabold a1-gradient-heading">
+                  Shop Custom Frames
+                </h1>
+                <p className="text-sm text-slate-600 max-w-xl mx-auto">
+                  Pick a design, upload your photo, and see the live preview before you order.
+                </p>
+              </div>
             </div>
-            <ShopProductGrid onSelectProduct={handleSelectProduct} initialCategory={currentParam || 'all'} />
+            <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              <ShopProductGrid onSelectProduct={handleSelectProduct} initialCategory={currentParam || 'all'} />
+            </div>
           </div>
         )}
 
@@ -277,7 +303,7 @@ export const App: React.FC = () => {
 
         {currentPage === 'order-tracking' && <OrderTrackingPage />}
 
-        {currentPage === 'about' && <AboutPage />}
+        {currentPage === 'about' && <AboutPage onNavigate={handleNavigate} />}
         {currentPage === 'contact' && <ContactPage />}
 
         {currentPage === 'admin' && (
@@ -288,7 +314,7 @@ export const App: React.FC = () => {
       {/* Floating WhatsApp Support Button */}
       {currentPage !== 'admin' && <FloatingWhatsApp />}
 
-      {/* Floating Social Proof Sales Toast Popup */}
+      {/* Recent Purchase Toast (disabled on admin) */}
       {currentPage !== 'admin' && <RecentPurchaseToast />}
 
       {/* Slide-over Shopping Cart Drawer */}
@@ -307,7 +333,6 @@ export const App: React.FC = () => {
 
       {/* Footer Navigation */}
       {currentPage !== 'admin' && <Footer onNavigate={handleNavigate} />}
-
     </div>
   );
 };

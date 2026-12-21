@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CartItem } from '../types';
 import { LiveCustomizedFrameThumbnail } from '../components/customizer/LiveCustomizedFrameThumbnail';
-import { Trash2, ArrowRight, ShoppingBag } from 'lucide-react';
+import { Trash2, ArrowRight, ShoppingBag, Tag, ShieldCheck, CheckCircle2, X } from 'lucide-react';
 
 interface CartPageProps {
   items: CartItem[];
@@ -30,18 +30,16 @@ export const CartPage: React.FC<CartPageProps> = ({
 
     const code = couponInput.trim().toUpperCase();
 
-    // Validate per-customer usage limit (1-5 times or Unlimited)
     const storedUserRaw = localStorage.getItem('a1print_customer_user');
-    const userEmail = storedUserRaw ? (JSON.parse(storedUserRaw).email || 'customer') : 'guest';
+    const userEmail = storedUserRaw ? JSON.parse(storedUserRaw).email || 'customer' : 'guest';
     const redemptionsRaw = localStorage.getItem('a1print_coupon_redemptions_v1');
     const redemptionsMap = redemptionsRaw ? JSON.parse(redemptionsRaw) : {};
     const userUsedCount = redemptionsMap[userEmail]?.[code] || 0;
 
-    // Default 1-time limit per customer for standard codes
-    const perUserLimit = (code === 'UNLIMITED20' || code === 'REPEAT5') ? 5 : 1;
+    const perUserLimit = code === 'UNLIMITED20' || code === 'REPEAT5' ? 5 : 1;
 
     if (userUsedCount >= perUserLimit) {
-      setCouponError(`⚠️ You have already reached your maximum allowed usage limit (${perUserLimit} time) for promo code '${code}'!`);
+      setCouponError(`You have already reached the usage limit (${perUserLimit}) for code '${code}'.`);
       return;
     }
 
@@ -55,62 +53,89 @@ export const CartPage: React.FC<CartPageProps> = ({
       setAppliedCoupon({ code, discountPercent: 5 });
       setCouponError(null);
     } else {
-      setCouponError('Invalid coupon code. Try "SAVE10" or "FESTIVE20"!');
+      setCouponError('Invalid coupon code. Try "SAVE10" or "FESTIVE20".');
     }
   };
 
   const discountAmount = appliedCoupon ? Math.round((subtotal * appliedCoupon.discountPercent) / 100) : 0;
   const finalTotal = Math.max(0, subtotal - discountAmount);
+
   if (items.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center font-jost space-y-6 select-none">
-        <div className="w-20 h-20 bg-purple-50 text-[#3C187B] rounded-full flex items-center justify-center mx-auto shadow-inner">
-          <ShoppingBag className="w-10 h-10" />
+      <div className="max-w-3xl mx-auto px-4 py-20 text-center font-inter space-y-5">
+        <div className="w-16 h-16 bg-white border border-[#F3D5E8] text-slate-400 rounded-md flex items-center justify-center mx-auto">
+          <ShoppingBag className="w-7 h-7" />
         </div>
-        <h2 className="font-playfair text-3xl font-bold text-[#160E4B]">Your Cart is Currently Empty</h2>
-        <p className="text-xs text-gray-500 max-w-sm mx-auto">Explore our collection of custom photo frames and create a personalized gift today!</p>
+        <div className="space-y-1.5">
+          <h2 className="font-jakarta text-2xl sm:text-3xl font-extrabold text-[#160E4B]">
+            Your Cart is Empty
+          </h2>
+          <p className="text-sm text-slate-600 max-w-sm mx-auto">
+            Browse our printing catalog to customize a frame and add it to your order.
+          </p>
+        </div>
         <button
+          type="button"
           onClick={() => onNavigate('catalog')}
-          className="px-8 py-3.5 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-bold text-xs rounded-xl shadow-lg transition-all"
+          className="h-11 px-7 bg-[#160E4B] hover:bg-[#2F2478] text-white font-semibold text-xs rounded-sm transition-colors cursor-pointer"
         >
-          Explore All Frames
+          Browse All Products
         </button>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-jost select-none">
-      
-      {/* Page Title */}
-      <h1 className="font-playfair text-3xl sm:text-4xl font-extrabold text-[#160E4B]">
-        Shopping Cart ({items.length} Custom Items)
-      </h1>
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-inter">
+      <div className="border-b border-[#F3D5E8] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F82BA9]">
+            Order Review
+          </p>
+          <h1 className="font-jakarta text-2xl sm:text-3xl font-extrabold text-[#160E4B]">
+            Shopping Cart ({items.length})
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('catalog')}
+          className="text-xs font-semibold text-[#160E4B] hover:text-[#F82BA9] cursor-pointer self-start sm:self-auto"
+        >
+          Continue Shopping
+        </button>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* Left Column: Cart Items List */}
-        <div className="lg:col-span-8 space-y-4">
+        {/* Items */}
+        <div className="lg:col-span-8 space-y-3">
           {items.map((item) => (
-            <div key={item.id} className="p-6 bg-white rounded-3xl border border-gray-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-              
-              <div className="flex items-center gap-4">
-                {/* Bulletproof Live Frame Thumbnail Component */}
-                <div className="w-20 h-24 shrink-0">
+            <div
+              key={item.id}
+              className="p-5 bg-white rounded-md border border-[#F3D5E8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5"
+            >
+              <div className="flex items-start gap-4">
+                <div className="w-20 h-24 shrink-0 rounded-sm overflow-hidden border border-[#F3D5E8] bg-[#FFF5FA]">
                   <LiveCustomizedFrameThumbnail item={item} />
                 </div>
 
                 <div className="space-y-1 text-xs">
-                  <h4 className="font-bold text-sm text-[#160E4B]">{item.product?.title || 'Custom Photo Frame'}</h4>
-                  <p className="text-[#F82BA9] font-bold">Size: {item.selectedSize?.name || 'A4 (8x12 Inch)'}</p>
-                  <p className="text-gray-500">Frame Style: {item.selectedFrame?.name || 'Classic Black Wood'}</p>
-                  
-                  {/* Dynamic Customization Details List (Clean & Professional Display) */}
+                  <h4 className="font-jakarta font-bold text-sm text-[#160E4B]">
+                    {item.product?.title || 'Custom Photo Frame'}
+                  </h4>
+                  <p className="text-slate-600 font-medium">
+                    Size: <span className="text-[#160E4B] font-semibold">{item.selectedSize?.name || 'A4 (8x12 Inch)'}</span>
+                  </p>
+                  <p className="text-slate-500">
+                    Frame: {item.selectedFrame?.name || 'Classic Black Wood'}
+                  </p>
+
                   {item.customTextValues && Object.keys(item.customTextValues).length > 0 && (
-                    <div className="p-2.5 bg-purple-50/70 rounded-xl text-[11px] space-y-1 mt-2 border border-purple-100 max-w-sm">
+                    <div className="p-2.5 bg-[#FFF5FA] rounded-sm text-[11px] space-y-1 mt-2 border border-[#F3D5E8] max-w-sm">
                       {Object.entries(item.customTextValues).map(([k, v]) => {
                         if (!v) return null;
-                        const isImage = typeof v === 'string' && (v.startsWith('data:image') || v.startsWith('http://') || v.startsWith('https://'));
+                        const isImage =
+                          typeof v === 'string' &&
+                          (v.startsWith('data:image') || v.startsWith('http://') || v.startsWith('https://'));
                         const cleanKey = k
                           .replace(/([A-Z])/g, ' $1')
                           .replace(/[-_]/g, ' ')
@@ -120,15 +145,18 @@ export const CartPage: React.FC<CartPageProps> = ({
                         if (isImage) {
                           return (
                             <div key={k} className="flex items-center gap-1.5 text-[#160E4B]">
-                              <span className="font-bold">{cleanKey}:</span>
-                              <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-extrabold text-[10px] rounded-md">✓ Uploaded</span>
+                              <span className="font-semibold">{cleanKey}:</span>
+                              <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px] rounded-sm inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3" /> Uploaded
+                              </span>
                             </div>
                           );
                         }
 
                         return (
                           <div key={k} className="text-[#160E4B]">
-                            <span className="font-bold">{cleanKey}:</span> <span className="font-semibold text-gray-800">{v}</span>
+                            <span className="font-semibold text-slate-500">{cleanKey}:</span>{' '}
+                            <span className="font-medium text-[#160E4B]">{v}</span>
                           </div>
                         );
                       })}
@@ -137,104 +165,121 @@ export const CartPage: React.FC<CartPageProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between w-full sm:w-auto gap-6 border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-100">
-                <div className="flex items-center gap-2 border border-gray-300 rounded-xl px-2 py-1">
+              <div className="flex items-center justify-between w-full sm:w-auto gap-5 border-t sm:border-t-0 pt-3 sm:pt-0 border-[#F3D5E8]">
+                <div className="inline-flex items-center border border-[#F3D5E8] rounded-sm bg-[#FFF5FA]">
                   <button
-                    onClick={() => onUpdateQuantity(item.id, item.quantity - 1)}
-                    className="px-2 font-bold text-gray-600 hover:text-black"
+                    type="button"
+                    onClick={() => onUpdateQuantity(item.id, Math.max(1, item.quantity - 1))}
+                    className="w-8 h-8 font-bold text-slate-700 hover:bg-white cursor-pointer"
                   >
                     -
                   </button>
-                  <span className="font-bold text-xs px-2">{item.quantity}</span>
+                  <span className="font-semibold text-xs px-3 tabular-nums">{item.quantity}</span>
                   <button
+                    type="button"
                     onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
-                    className="px-2 font-bold text-gray-600 hover:text-black"
+                    className="w-8 h-8 font-bold text-slate-700 hover:bg-white cursor-pointer"
                   >
                     +
                   </button>
                 </div>
 
-                <span className="font-extrabold text-base text-[#160E4B]">₹{item.itemTotalPrice}</span>
+                <span className="font-jakarta font-extrabold text-base text-[#160E4B] tabular-nums">
+                  ₹{item.itemTotalPrice}
+                </span>
 
                 <button
+                  type="button"
                   onClick={() => onRemoveItem(item.id)}
-                  className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors"
+                  className="p-2 text-slate-400 hover:text-[#B91C1C] hover:bg-red-50 rounded-sm transition-colors cursor-pointer"
+                  aria-label="Remove item"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
-
             </div>
           ))}
         </div>
 
-        {/* Right Column: Order Summary with Coupon Code Input */}
-        <div className="lg:col-span-4 bg-white p-6 rounded-3xl border border-gray-200 shadow-xs space-y-6">
-          <h3 className="font-bold text-base text-[#160E4B]">Order Summary</h3>
+        {/* Summary */}
+        <div className="lg:col-span-4 bg-white p-6 rounded-md border border-[#F3D5E8] space-y-5 lg:sticky lg:top-28">
+          <h3 className="font-jakarta font-bold text-base text-[#160E4B] border-b border-[#F3D5E8] pb-3">
+            Order Summary
+          </h3>
 
-          {/* Coupon Code Input & Apply Box */}
-          <div className="p-4 bg-pink-50/60 rounded-2xl border border-pink-100 space-y-2">
-            <label className="text-xs font-extrabold text-[#160E4B] flex items-center gap-1.5">
-              🏷️ Have a Coupon Code?
+          {/* Promo Code */}
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-[#160E4B] flex items-center gap-1.5">
+              <Tag className="w-3.5 h-3.5 text-[#F82BA9]" /> Promo Code
             </label>
             <div className="flex items-center gap-2">
               <input
                 type="text"
-                placeholder="Enter code (e.g. SAVE10)..."
+                placeholder="e.g. SAVE10"
                 value={couponInput}
                 onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                className="flex-1 px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-[#F82BA9] font-mono font-bold uppercase"
+                className="flex-1 h-9 px-3 text-xs bg-[#FFF5FA] border border-[#F3D5E8] rounded-sm focus:outline-none focus:border-[#160E4B] font-mono-tech uppercase"
               />
               <button
                 type="button"
                 onClick={handleApplyCoupon}
-                className="px-4 py-2 bg-[#F82BA9] hover:bg-[#D61B90] text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer shrink-0 shadow-xs"
+                className="h-9 px-4 bg-[#160E4B] hover:bg-[#2F2478] text-white text-xs font-semibold rounded-sm transition-colors cursor-pointer shrink-0"
               >
                 Apply
               </button>
             </div>
-            {couponError && <p className="text-[11px] text-rose-600 font-bold">{couponError}</p>}
+            {couponError && <p className="text-[11px] text-[#B91C1C] font-medium">{couponError}</p>}
             {appliedCoupon && (
-              <div className="flex items-center justify-between text-xs font-bold text-emerald-700 bg-emerald-50 p-2 rounded-xl border border-emerald-200">
-                <span>✓ Code &apos;{appliedCoupon.code}&apos; Applied ({appliedCoupon.discountPercent}% OFF)</span>
-                <button onClick={() => setAppliedCoupon(null)} className="text-rose-500 hover:text-rose-700">✕</button>
+              <div className="flex items-center justify-between text-xs font-medium text-emerald-800 bg-emerald-50 px-3 py-2 rounded-sm border border-emerald-200">
+                <span>
+                  Code <strong>{appliedCoupon.code}</strong> ({appliedCoupon.discountPercent}% off)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAppliedCoupon(null)}
+                  className="text-slate-500 hover:text-[#B91C1C] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
           </div>
 
-          <div className="space-y-3 text-xs text-gray-600">
-            <div className="flex justify-between font-bold">
-              <span>Cart Subtotal</span>
-              <span className="text-gray-900 font-extrabold">₹{subtotal}</span>
+          <div className="space-y-2.5 text-xs pt-2 border-t border-[#F3D5E8] tabular-nums">
+            <div className="flex justify-between text-slate-600">
+              <span>Subtotal</span>
+              <span className="font-semibold text-[#160E4B]">₹{subtotal}.00</span>
             </div>
-
-            {discountAmount > 0 && (
-              <div className="flex justify-between font-bold text-emerald-600">
-                <span>Coupon Discount ({appliedCoupon?.code})</span>
-                <span>-₹{discountAmount}</span>
+            {appliedCoupon && (
+              <div className="flex justify-between text-emerald-700 font-medium">
+                <span>Discount ({appliedCoupon.discountPercent}%)</span>
+                <span>-₹{discountAmount}.00</span>
               </div>
             )}
-
-            <div className="flex justify-between font-bold text-emerald-600">
-              <span>Express Shipping</span>
-              <span>FREE</span>
+            <div className="flex justify-between text-slate-600">
+              <span>Shipping (Pan-India)</span>
+              <span className="font-semibold text-emerald-700">Free</span>
             </div>
-            <div className="pt-3 border-t border-gray-200 flex justify-between font-extrabold text-base text-[#160E4B]">
-              <span>Grand Total</span>
-              <span className="text-[#F82BA9]">₹{finalTotal}</span>
+            <div className="flex justify-between text-base font-jakarta font-extrabold text-[#160E4B] pt-3 border-t border-[#F3D5E8]">
+              <span>Total</span>
+              <span>₹{finalTotal}.00</span>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={() => onNavigate('checkout')}
-            className="w-full py-4 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-11 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-semibold text-xs rounded-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             Proceed to Checkout <ArrowRight className="w-4 h-4" />
           </button>
+
+          <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+            Secure Razorpay Checkout &amp; COD Available
+          </p>
         </div>
-
       </div>
-
     </div>
   );
 };

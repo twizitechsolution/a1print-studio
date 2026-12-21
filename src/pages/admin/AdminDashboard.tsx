@@ -1,3 +1,4 @@
+import { A1PrintLogo } from '../../components/brand/A1PrintLogo';
 import React, { useState, useEffect } from 'react';
 import { Order, Product } from '../../types';
 import { AdminUser } from '../../types/admin';
@@ -305,54 +306,49 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
   const customerList = mergedCustomerDirectory();
 
   return (
-    <div className={`min-h-screen ${resolvedTheme === 'dark' ? 'bg-[#0B0F19] text-zinc-100 dark' : 'bg-slate-50 text-slate-900 light'} font-sans flex flex-col select-none transition-colors`}>
+    <div className={`min-h-screen ${resolvedTheme === 'dark' ? 'bg-[#0F0B24] text-slate-100 dark' : 'bg-[#FFF8FC] text-[#160E4B] light'} font-jost flex flex-col transition-colors`}>
         
-        {/* Top Admin Navigation Header (shadcn-admin style) */}
-        <header className="sticky top-0 z-30 dark:bg-zinc-950/80 bg-white/80 border-b dark:border-zinc-800/80 border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between backdrop-blur-md">
+        {/* Top Admin Navigation Header */}
+        <header className="sticky top-0 z-30 dark:bg-[#161033] bg-white border-b dark:border-[#2C2358] border-[#F3D5E8] px-4 sm:px-6 h-16 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="p-1.5 text-zinc-400 hover:text-zinc-100 rounded-lg hover:bg-zinc-900 border border-zinc-800 transition-colors cursor-pointer"
+            className="p-2 dark:text-slate-300 text-[#160E4B] dark:hover:text-white rounded-xl dark:hover:bg-slate-800 hover:bg-[#FFF5FA] border dark:border-slate-700 border-[#F3D5E8] transition-colors cursor-pointer"
             title="Toggle Sidebar Navigation"
           >
             <Menu className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-950 font-bold text-sm flex items-center justify-center shadow-xs">
-              A1
-            </div>
-            <div>
-              <h1 className="text-sm font-bold text-zinc-100 leading-tight flex items-center gap-2">
-                A1print Studio <span className="text-[10px] font-medium text-zinc-400 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">Admin</span>
-              </h1>
-            </div>
-          </div>
+          <A1PrintLogo
+            variant={resolvedTheme === 'dark' ? 'light' : 'dark'}
+            size="sm"
+            layout="full"
+            subtitle="Admin Panel"
+          />
         </div>
 
         <div className="flex items-center gap-2.5">
-          {/* Sun / Moon Light & Dark Theme Switcher Dropdown */}
+          {/* Two-state Light / Dark Toggle */}
           <AdminThemeSwitch />
 
           {/* Live Firebase Cloud DB Connection Status Pill */}
-          <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-full dark:bg-emerald-950/30 bg-emerald-50 border dark:border-emerald-800/40 border-emerald-200 dark:text-emerald-400 text-emerald-700 text-[11px] font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Cloud Sync: Live</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 bg-gradient-to-r from-[#F82BA9] to-purple-600 text-white rounded-full">v3.0.0 (Smart Layer Template Engine)</span>
+          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full dark:bg-emerald-950/30 bg-emerald-50 border dark:border-emerald-800/40 border-emerald-200 dark:text-emerald-400 text-emerald-700 text-[11px] font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>Live Sync</span>
           </div>
 
           <a
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg dark:bg-zinc-900 bg-white dark:hover:bg-zinc-800 hover:bg-slate-100 dark:text-zinc-300 text-slate-700 hover:text-zinc-100 text-xs font-medium transition-colors border dark:border-zinc-800 border-slate-200 shadow-xs"
+            className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full dark:bg-slate-800 bg-[#FFF5FA] dark:hover:bg-slate-700 hover:bg-[#FEEDF7] dark:text-slate-200 text-[#160E4B] text-xs font-semibold transition-colors border dark:border-slate-700 border-[#F3D5E8]"
           >
-            Storefront <ExternalLink className="w-3 h-3 text-zinc-400" />
+            Storefront <ExternalLink className="w-3 h-3 text-[#F82BA9]" />
           </a>
 
           {/* Active Admin Profile Pill */}
-          <div className="flex items-center gap-2 px-2.5 py-1 dark:bg-zinc-900 bg-white rounded-lg border dark:border-zinc-800 border-slate-200 text-xs dark:text-zinc-200 text-slate-800 shadow-xs">
-            <div className="w-5 h-5 rounded-full dark:bg-zinc-700 bg-slate-200 dark:text-zinc-100 text-slate-800 flex items-center justify-center text-[10px] font-bold">
+          <div className="flex items-center gap-2 px-3 py-1.5 dark:bg-slate-800 bg-[#FFF5FA] rounded-full border dark:border-slate-700 border-[#F3D5E8] text-xs dark:text-slate-200 text-[#160E4B]">
+            <div className="w-6 h-6 rounded-full a1-gradient-btn text-white flex items-center justify-center text-[10px] font-bold">
               {currentAdminUser.name.charAt(0)}
             </div>
             <div className="hidden sm:block text-left">
@@ -362,7 +358,7 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
 
           <button
             onClick={handleLogout}
-            className="p-1.5 text-zinc-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg border border-transparent hover:border-red-500/20 transition-colors cursor-pointer"
+            className="p-2 dark:text-slate-400 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-full border border-transparent hover:border-rose-200 dark:hover:border-rose-900/40 transition-colors cursor-pointer"
             title="Sign Out Admin"
           >
             <LogOut className="w-4 h-4" />
@@ -381,11 +377,11 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
           />
         )}
 
-        {/* Left Sidebar Navigation (Desktop Static & Mobile Fixed Drawer) */}
+        {/* Left Sidebar Navigation */}
         <aside
           className={`fixed lg:static inset-y-0 left-0 z-40 ${
             isSidebarOpen ? 'w-60 translate-x-0' : '-translate-x-full lg:translate-x-0 lg:w-16'
-          } transition-all duration-200 dark:bg-zinc-950 bg-white border-r dark:border-zinc-800/80 border-slate-200 flex flex-col shrink-0 overflow-y-auto shadow-xs`}
+          } transition-all duration-200 dark:bg-[#161033] bg-white border-r dark:border-[#2C2358] border-[#F3D5E8] flex flex-col shrink-0 overflow-y-auto`}
         >
           <div className="p-3 space-y-5">
             {navGroups.map((group, idx) => {
@@ -395,7 +391,7 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
               return (
                 <div key={idx} className="space-y-1">
                   {isSidebarOpen && (
-                    <span className="text-[10px] uppercase font-medium dark:text-zinc-500 text-slate-400 tracking-wider px-2 py-1 block">
+                    <span className="text-[10px] uppercase font-bold dark:text-slate-500 text-slate-400 tracking-[0.14em] px-2.5 py-1 block">
                       {group.group}
                     </span>
                   )}
@@ -403,6 +399,13 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
                     {visibleItems.map((item) => {
                       const Icon = item.icon;
                       const isActive = activeTab === item.id;
+                      const imageIconMap: Partial<Record<AdminTab, string>> = {
+                        dashboard: '/admin-icons/dashboard.jpg',
+                        orders: '/admin-icons/orders.jpg',
+                        catalog: '/admin-icons/catalog.jpg',
+                        customers: '/admin-icons/customers.jpg',
+                      };
+                      const imgIcon = imageIconMap[item.id];
                       return (
                         <button
                           key={item.id}
@@ -412,16 +415,26 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
                               setIsSidebarOpen(false);
                             }
                           }}
-                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs transition-all cursor-pointer border-l-2 ${
                             isActive
-                              ? 'dark:bg-zinc-800/90 bg-slate-100 dark:text-zinc-100 text-slate-900 font-semibold'
-                              : 'dark:text-zinc-400 text-slate-600 dark:hover:text-zinc-200 hover:text-slate-900 dark:hover:bg-zinc-900/60 hover:bg-slate-50'
+                              ? 'border-[#F82BA9] dark:bg-slate-800/90 bg-[#FEEDF7] text-[#160E4B] dark:text-white font-bold shadow-2xs'
+                              : 'border-transparent dark:text-slate-400 text-[#54595F] dark:hover:text-white hover:text-[#160E4B] dark:hover:bg-slate-800/40 hover:bg-[#FFF5FA] font-medium'
                           }`}
                         >
-                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'dark:text-zinc-100 text-slate-900' : 'dark:text-zinc-400 text-slate-500'}`} />
+                          {imgIcon ? (
+                            <span className="w-6 h-6 rounded-md bg-white border border-pink-100/80 p-0.5 flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
+                              <img src={imgIcon} alt="" className="w-full h-full object-contain" />
+                            </span>
+                          ) : (
+                            <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#F82BA9]' : 'dark:text-slate-400 text-slate-500'}`} />
+                          )}
                           {isSidebarOpen && <span className="truncate">{item.label}</span>}
                           {isSidebarOpen && item.badge !== undefined && item.badge > 0 && (
-                            <span className="ml-auto px-1.5 py-0.2 dark:bg-zinc-800 bg-slate-200 dark:text-zinc-200 text-slate-800 font-mono text-[10px] rounded border dark:border-zinc-700 border-slate-300">
+                            <span className={`ml-auto px-2 py-0.5 font-mono-tech text-[10px] rounded-full tabular-nums font-bold ${
+                              isActive
+                                ? 'bg-[#F82BA9] text-white'
+                                : 'dark:bg-slate-800 bg-[#FEEDF7] dark:text-slate-200 text-[#F82BA9]'
+                            }`}>
                               {item.badge}
                             </span>
                           )}
@@ -436,7 +449,7 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
         </aside>
 
         {/* Right Dynamic Viewport Panel */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 dark:bg-zinc-950 bg-slate-50">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 dark:bg-[#0F0B24] bg-[#FFF8FC]">
           
           {/* Breadcrumb Header */}
           <div className="flex items-center justify-between border-b dark:border-zinc-800/80 border-slate-200 pb-3.5">
@@ -501,9 +514,9 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
             </>
           )}
 
-          {/* Module: Smart Layer Template Studio (Visual Template Editor v2) */}
+          {/* Module: Smart Layer Template Studio — Dedicated Full-Screen Editor (Canva / Photoshop Style) */}
           {activeTab === 'template_studio' && (
-            <div className="rounded-2xl overflow-hidden border dark:border-zinc-800 border-slate-200 shadow-xl">
+            <div className="fixed inset-0 z-50 w-screen h-screen bg-[#FFF8FC] dark:bg-[#0D0A1E] overflow-hidden">
               <VisualTemplateEditor
                 initialTemplate={studioInitialTemplate}
                 onExit={() => {

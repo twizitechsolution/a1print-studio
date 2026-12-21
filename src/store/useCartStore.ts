@@ -818,13 +818,15 @@ async function initCloudSync() {
         }
       });
 
-      // 2. Preserve any local-only pending creations not yet present in Firestore snapshot
+      // 2. Preserve any local-only creations/edits not yet present in Firestore snapshot (never silently drop saved products!)
       memoryData.products.forEach((p) => {
         if (p && p.id && !permDeletedIds.has(p.id)) {
           if (!productMap.has(p.id)) {
             const override = overridesMap[p.id];
-            if (override && override.syncStatus === 'pending') {
+            if (override && !override.isDeleted) {
               productMap.set(p.id, override);
+            } else if (p.syncStatus === 'pending' && !p.isDeleted) {
+              productMap.set(p.id, p);
             }
           }
         }
@@ -1008,7 +1010,7 @@ export function useCartStore() {
       id: recordId,
       createdAt: newProduct.createdAt || now,
       updatedAt: now,
-      version: (newProduct.version || 0) + 1,
+      version: Math.max((newProduct.version || 0) + 1, Date.now()),
       isDeleted: false,
       deletedAt: null,
       syncStatus: 'pending',
@@ -1034,38 +1036,36 @@ export function useCartStore() {
     // 2. Write Audit Log
     writeAuditLog('CREATE', 'product', recordId, 'Admin User', null, prodWithStock);
 
-    // 3. Update Admin Overrides & Delta Master Storage
+    // 3. Save permanently to local overrides, master archive & store memory
     const overrides = getStoredProductOverrides();
     overrides[recordId] = prodWithStock;
     saveStoredProductOverrides(overrides);
     applyProductDelta([prodWithStock]);
 
-    // 4. Optimistic Local Store update (0ms instant UI rendering!)
-    const previousProducts = [...memoryData.products];
     const updated = [prodWithStock, ...memoryData.products.filter(p => p.id !== recordId)];
     memoryData.products = updated;
     saveStoredLocalData(memoryData);
     notifyListeners();
 
-    // 5. Direct Cloud Firestore Server Write — MUST SUCCEED or rollback
+    // 4. Write to Cloud Firestore — DO NOT wipe/rollback locally if cloud write times out!
     try {
       const writeOk = await firebaseCloudDb.setDocument('products', recordId, prodWithStock);
-      if (!writeOk) {
-        throw new Error('Firestore write returned false — document may exceed 1MB size limit');
+      if (writeOk) {
+        const syncedProd: Product = { ...prodWithStock, syncStatus: 'synced', lastSyncedAt: new Date().toISOString() };
+        overrides[recordId] = syncedProd;
+        saveStoredProductOverrides(overrides);
+        applyProductDelta([syncedProd]);
+        memoryData.products = memoryData.products.map(p => p.id === recordId ? syncedProd : p);
+        saveStoredLocalData(memoryData);
+        notifyListeners();
+        flushOutboxQueue();
+        return { success: true };
       }
-      // 6. Success — trigger outbox flush
-      flushOutboxQueue();
-      return { success: true };
+      console.warn('Firestore write pending — product kept safely in local storage & outbox queue for retry.');
+      return { success: true, error: 'Saved locally — cloud sync queued for retry.' };
     } catch (e: any) {
-      console.error('Product save FAILED, rolling back optimistic update:', e);
-      // ROLLBACK: Remove the optimistic product from memory
-      memoryData.products = previousProducts;
-      saveStoredLocalData(memoryData);
-      // Remove from overrides
-      delete overrides[recordId];
-      saveStoredProductOverrides(overrides);
-      notifyListeners();
-      return { success: false, error: e?.message || 'Failed to save product to database' };
+      console.warn('Firestore write delayed — product kept safely in local storage & outbox queue:', e);
+      return { success: true, error: 'Saved locally — cloud sync queued for retry.' };
     }
   };
 
@@ -1132,22 +1132,28 @@ export function useCartStore() {
       saveStoredLocalData(memoryData);
       notifyListeners();
 
-      // Direct Cloud Firestore Server Write — MUST SUCCEED or rollback
+      // Direct Cloud Firestore Server Write — keep saved safely in local storage & outbox if cloud write delays!
       try {
-        const writeOk = await firebaseCloudDb.setDocument('products', id, finalTarget);
-        if (!writeOk) {
-          throw new Error('Firestore write returned false — document may exceed 1MB size limit');
+        const writeOk = await firebaseCloudDb.setDocument('products', id, {
+          ...finalTarget,
+          version: Math.max((finalTarget.version || 0), Date.now()),
+        });
+        if (writeOk) {
+          const syncedTarget: Product = { ...finalTarget, syncStatus: 'synced', lastSyncedAt: new Date().toISOString() };
+          overrides[id] = syncedTarget;
+          saveStoredProductOverrides(overrides);
+          applyProductDelta([syncedTarget]);
+          memoryData.products = memoryData.products.map((p) => p.id === id ? syncedTarget : p);
+          saveStoredLocalData(memoryData);
+          notifyListeners();
+          flushOutboxQueue();
+          return { success: true };
         }
-        flushOutboxQueue();
-        return { success: true };
+        console.warn('Product update pending — kept safely in local storage & outbox queue.');
+        return { success: true, error: 'Saved locally — cloud sync queued for retry.' };
       } catch (e: any) {
-        console.error('Product update FAILED, rolling back:', e);
-        // ROLLBACK
-        memoryData.products = previousProducts;
-        saveStoredLocalData(memoryData);
-        saveStoredProductOverrides(previousOverrides);
-        notifyListeners();
-        return { success: false, error: e?.message || 'Failed to update product in database' };
+        console.warn('Product update delayed — kept safely in local storage & outbox queue:', e);
+        return { success: true, error: 'Saved locally — cloud sync queued for retry.' };
       }
     }
 

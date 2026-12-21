@@ -119,7 +119,7 @@ export const AdminPaymentManager: React.FC = () => {
     <div className="space-y-6 font-jost">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-playfair text-xl font-bold text-white flex items-center gap-2">
+          <h3 className="font-playfair text-xl font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-emerald-400" /> Payment Gateways & COD Rules Manager
           </h3>
           <p className="text-xs text-gray-400">Configure online payment gateways, Razorpay API Keys, UPI QR codes, and Cash on Delivery charges.</p>
@@ -133,9 +133,9 @@ export const AdminPaymentManager: React.FC = () => {
       )}
 
       {/* Razorpay API Keys Settings Card */}
-      <form onSubmit={handleSaveCredentials} className="p-6 bg-[#121829] rounded-3xl border border-[#262E4A] space-y-4 shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#262E4A] pb-3">
-          <h4 className="font-bold text-sm text-white flex items-center gap-2">
+      <form onSubmit={handleSaveCredentials} className="p-6 bg-white dark:bg-[#15112B] rounded-3xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-4 shadow-xl">
+        <div className="flex items-center justify-between border-b border-[#F3D5E8] dark:border-slate-700/80 pb-3">
+          <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
             <Key className="w-4 h-4 text-pink-400" /> Razorpay Gateway Credentials Settings
           </h4>
           <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-pink-500/10 text-[#F82BA9] font-bold border border-pink-500/20">
@@ -145,33 +145,33 @@ export const AdminPaymentManager: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-bold">
           <div className="space-y-1">
-            <label className="text-gray-300">RAZORPAY KEY ID :</label>
+            <label className="text-[#54595F] dark:text-gray-300">RAZORPAY KEY ID :</label>
             <input
               type="text"
               required
               placeholder="rzp_test_..."
               value={keyId}
               onChange={(e) => setKeyId(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-4 py-2.5 rounded-xl text-white font-mono focus:outline-hidden focus:border-[#F82BA9]"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2.5 rounded-xl text-white font-mono focus:outline-hidden focus:border-[#F82BA9]"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-gray-300">RAZORPAY KEY SECRET :</label>
+            <label className="text-[#54595F] dark:text-gray-300">RAZORPAY KEY SECRET :</label>
             <input
               type="password"
               required
               placeholder="Key Secret from Razorpay Dashboard"
               value={keySecret}
               onChange={(e) => setKeySecret(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-4 py-2.5 rounded-xl text-white font-mono focus:outline-hidden focus:border-[#F82BA9]"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2.5 rounded-xl text-white font-mono focus:outline-hidden focus:border-[#F82BA9]"
             />
           </div>
         </div>
 
         <div className="flex items-center justify-between pt-2">
           <p className="text-[11px] text-gray-400">
-            Paste your Key ID & Secret from <strong className="text-white">Razorpay Dashboard ➔ Settings ➔ API Keys</strong>.
+            Paste your Key ID & Secret from <strong className="text-[#160E4B] dark:text-white">Razorpay Dashboard ➔ Settings ➔ API Keys</strong>.
           </p>
           <button
             type="submit"
@@ -183,13 +183,13 @@ export const AdminPaymentManager: React.FC = () => {
       </form>
 
       {/* COD Configuration Card */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] space-y-3 shadow-xl">
-        <h4 className="font-bold text-sm text-white flex items-center gap-2">
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-3 shadow-xl">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
           <DollarSign className="w-4 h-4 text-amber-400" /> Cash on Delivery (COD) Handling Charge Rule
         </h4>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-1">
           <div className="space-y-0.5">
-            <p className="text-xs text-gray-300 font-bold">Extra COD Handling Fee added to Checkout Total:</p>
+            <p className="text-xs text-[#54595F] dark:text-gray-300 font-bold">Extra COD Handling Fee added to Checkout Total:</p>
             <p className="text-[11px] text-gray-400">Protects business against non-delivery / customer rejection risks.</p>
           </div>
           <div className="flex items-center gap-2">
@@ -198,7 +198,7 @@ export const AdminPaymentManager: React.FC = () => {
               type="number"
               value={codFee}
               onChange={(e) => handleUpdateCodFee(Number(e.target.value))}
-              className="w-24 bg-[#1A2035] border border-[#262E4A] px-3 py-1.5 rounded-xl text-xs text-white font-bold font-mono focus:outline-hidden"
+              className="w-24 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-1.5 rounded-xl text-xs text-white font-bold font-mono focus:outline-hidden"
             />
             <span className="text-xs text-emerald-400 font-bold">Per Order</span>
           </div>
@@ -206,8 +206,8 @@ export const AdminPaymentManager: React.FC = () => {
       </div>
 
       {/* Payment Gateways Toggle List */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] shadow-xl space-y-3">
-        <h4 className="font-bold text-sm text-white">Active Payment Gateways ({methods.length})</h4>
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl space-y-3">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white">Active Payment Gateways ({methods.length})</h4>
         <div className="divide-y divide-[#262E4A]">
           {methods.map((m) => (
             <div key={m.id} className="py-4 flex items-center justify-between gap-4 text-xs">
@@ -216,7 +216,7 @@ export const AdminPaymentManager: React.FC = () => {
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h5 className="font-bold text-white text-sm">{m.name}</h5>
+                  <h5 className="font-bold text-[#160E4B] dark:text-white text-sm">{m.name}</h5>
                   <p className="text-xs text-gray-400">{m.description}</p>
                 </div>
               </div>

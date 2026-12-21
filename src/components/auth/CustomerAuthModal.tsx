@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
-import { X, User, Mail, Lock, Phone, Sparkles, LogIn, UserPlus, CheckCircle2, ArrowRight } from 'lucide-react';
+import { X, User, Mail, Lock, Phone, LogIn, UserPlus, CheckCircle2, ArrowRight } from 'lucide-react';
 import { signInWithGooglePopup } from '../../config/firebase';
+import { A1PrintLogo } from '../brand/A1PrintLogo';
 
 export const CustomerAuthModal: React.FC = () => {
   const { isAuthModalOpen, authModalMode, closeAuthModal, loginUser, registerUser, openAuthModal } = useAuthStore();
@@ -9,7 +10,6 @@ export const CustomerAuthModal: React.FC = () => {
   const [emailOrPhone, setEmailOrPhone] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // Registration Fields
   const [regFullName, setRegFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
@@ -30,11 +30,11 @@ export const CustomerAuthModal: React.FC = () => {
       if (res.success && res.email) {
         const success = registerUser(res.name, res.email, '', 'google-oauth');
         if (success) {
-          setSuccessMsg(`✓ Welcome, ${res.name}!`);
+          setSuccessMsg(`Welcome, ${res.name}`);
           setTimeout(() => {
             setSuccessMsg('');
             closeAuthModal();
-          }, 1500);
+          }, 1200);
         }
       } else if (res.error) {
         setErrorMsg(`Google Sign-In: ${res.error}`);
@@ -47,7 +47,7 @@ export const CustomerAuthModal: React.FC = () => {
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailOrPhone.trim()) {
-      setErrorMsg('Please enter your Mobile number or Email address.');
+      setErrorMsg('Please enter your mobile number or email address.');
       return;
     }
     setErrorMsg('');
@@ -55,11 +55,11 @@ export const CustomerAuthModal: React.FC = () => {
     try {
       const success = loginUser(emailOrPhone.trim(), loginPassword);
       if (success) {
-        setSuccessMsg('Successfully signed in!');
+        setSuccessMsg('Signed in successfully.');
         setTimeout(() => {
           setSuccessMsg('');
           closeAuthModal();
-        }, 1200);
+        }, 1000);
       }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Login failed. Please verify credentials.');
@@ -79,11 +79,11 @@ export const CustomerAuthModal: React.FC = () => {
     try {
       const success = registerUser(regFullName.trim(), regEmail.trim(), regPhone.trim(), regPassword);
       if (success) {
-        setSuccessMsg('Account created successfully! Welcome to A1print Studio.');
+        setSuccessMsg('Account created. Welcome to A1 Print.');
         setTimeout(() => {
           setSuccessMsg('');
           closeAuthModal();
-        }, 1500);
+        }, 1200);
       }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Account registration failed.');
@@ -93,40 +93,41 @@ export const CustomerAuthModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs font-jost animate-fadeIn select-none">
-      <div className="relative bg-white text-gray-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-pink-100 space-y-5">
-        
-        {/* Modal Close Button */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160E4B]/70 backdrop-blur-[1px] font-inter animate-fadeIn">
+      <div className="relative bg-white text-[#111827] rounded-md p-6 sm:p-8 max-w-md w-full shadow-2xl border border-[#F3D5E8] space-y-5">
         <button
+          type="button"
           onClick={closeAuthModal}
-          className="absolute top-5 right-5 p-2 text-gray-400 hover:text-gray-900 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-[#160E4B] rounded-sm hover:bg-[#FFF5FA] transition-colors cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* Modal Header Title */}
-        <div className="text-center space-y-1 pt-1">
-          <div className="w-12 h-12 rounded-2xl bg-pink-100 text-[#F82BA9] flex items-center justify-center mx-auto mb-2">
-            <Sparkles className="w-6 h-6" />
+        {/* Brand Header */}
+        <div className="text-center space-y-3 pt-1">
+          <div className="flex justify-center">
+            <A1PrintLogo variant="dark" size="sm" layout="full" />
           </div>
-          <h2 className="font-playfair text-2xl sm:text-3xl font-extrabold text-[#160E4B]">
-            {isRegister ? 'Create Your Account' : 'Welcome Back'}
-          </h2>
-          <p className="text-xs text-gray-500">
-            {isRegister
-              ? 'Join A1print Studio to save your custom frames and track orders.'
-              : 'Sign in to access your orders, saved addresses & custom frames.'}
-          </p>
+          <div className="space-y-1">
+            <h2 className="font-jakarta text-xl font-extrabold text-[#160E4B]">
+              {isRegister ? 'Create Customer Account' : 'Sign In to A1 Print'}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {isRegister
+                ? 'Manage custom frame orders, track deliveries, and save addresses.'
+                : 'Access your orders, delivery tracking, and saved shipping details.'}
+            </p>
+          </div>
         </div>
 
-        {/* TOP: Prominent Google Sign-in Button */}
+        {/* Google Sign-In */}
         <button
           type="button"
           onClick={handleGoogleLogin}
-          className="w-full py-3.5 px-4 bg-white hover:bg-gray-50 border border-gray-300 hover:border-gray-400 text-gray-800 font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-3 cursor-pointer"
+          className="w-full h-11 px-4 bg-white hover:bg-[#FFF5FA] border border-[#EBC2DC] text-[#160E4B] font-semibold text-xs rounded-sm transition-colors flex items-center justify-center gap-2.5 cursor-pointer"
         >
-          <svg className="w-5 h-5" viewBox="0 0 24 24">
+          <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
@@ -135,70 +136,67 @@ export const CustomerAuthModal: React.FC = () => {
           <span>Continue with Google</span>
         </button>
 
-        {/* OR Divider Line */}
-        <div className="relative flex items-center justify-center my-2">
-          <div className="w-full border-t border-gray-200"></div>
-          <span className="bg-white px-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider absolute">
-            OR
+        {/* Divider */}
+        <div className="relative flex items-center justify-center">
+          <div className="w-full border-t border-[#F3D5E8]" />
+          <span className="bg-white px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-wider absolute">
+            Or with email / phone
           </span>
         </div>
 
-        {/* Alert Messages */}
         {errorMsg && (
-          <div className="p-3 bg-red-50 text-red-600 border border-red-200 rounded-xl text-xs font-bold text-center">
+          <div className="p-3 bg-red-50 text-[#B91C1C] border border-red-200 rounded-sm text-xs font-medium text-center">
             {errorMsg}
           </div>
         )}
 
         {successMsg && (
-          <div className="p-3 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+          <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-sm text-xs font-medium flex items-center justify-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" /> {successMsg}
           </div>
         )}
 
-        {/* SIGN IN FORM */}
         {!isRegister ? (
-          <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs font-bold">
-            <div className="space-y-1">
-              <label className="text-gray-800">Mobile Number or Email Address :</label>
+          <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
+            <div className="space-y-1.5">
+              <label className="text-[#160E4B] font-semibold block">Mobile Number or Email</label>
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="e.g. 9583626786 or customer@gmail.com"
+                  placeholder="9583626786 or name@example.com"
                   value={emailOrPhone}
                   onChange={(e) => setEmailOrPhone(e.target.value)}
                   required
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-300 rounded-xl focus:outline-hidden focus:border-[#F82BA9] font-medium"
+                  className="w-full h-10 pl-9 pr-3 bg-[#FFF5FA] border border-[#F3D5E8] rounded-sm focus:outline-none focus:border-[#160E4B] focus:bg-white"
                 />
-                <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
+                <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-gray-800">Password :</label>
+            <div className="space-y-1.5">
+              <label className="text-[#160E4B] font-semibold block">Password</label>
               <div className="relative">
                 <input
                   type="password"
-                  placeholder="••••••••"
+                  placeholder="Enter password"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-300 rounded-xl focus:outline-hidden focus:border-[#F82BA9] font-medium"
+                  className="w-full h-10 pl-9 pr-3 bg-[#FFF5FA] border border-[#F3D5E8] rounded-sm focus:outline-none focus:border-[#160E4B] focus:bg-white"
                 />
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 bg-[#160E4B] hover:bg-[#251877] text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full h-11 bg-[#160E4B] hover:bg-[#2F2478] text-white font-semibold text-xs rounded-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               Sign In <LogIn className="w-4 h-4" />
             </button>
 
-            {/* Bottom Toggle Link */}
-            <div className="pt-2 text-center text-xs">
-              <span className="text-gray-500">New to A1print Studio? </span>
+            <div className="pt-1 text-center text-xs text-slate-500">
+              New to A1 Print?{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -206,32 +204,31 @@ export const CustomerAuthModal: React.FC = () => {
                   setSuccessMsg('');
                   openAuthModal('register');
                 }}
-                className="font-extrabold text-[#F82BA9] hover:underline cursor-pointer inline-flex items-center gap-1"
+                className="font-semibold text-[#F82BA9] hover:underline cursor-pointer inline-flex items-center gap-1"
               >
-                Register here <ArrowRight className="w-3.5 h-3.5" />
+                Create account <ArrowRight className="w-3 h-3" />
               </button>
             </div>
           </form>
         ) : (
-          /* REGISTRATION FORM */
-          <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs font-bold">
+          <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
             <div className="space-y-1">
-              <label className="text-gray-800">Full Name :</label>
+              <label className="text-[#160E4B] font-semibold block">Full Name</label>
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="e.g. Nirod Behera"
+                  placeholder="Enter your full name"
                   value={regFullName}
                   onChange={(e) => setRegFullName(e.target.value)}
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl focus:outline-hidden focus:border-[#F82BA9] font-medium"
+                  className="w-full h-10 pl-9 pr-3 bg-[#FFF5FA] border border-[#F3D5E8] rounded-sm focus:outline-none focus:border-[#160E4B] focus:bg-white"
                 />
-                <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
+                <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-gray-800">Email Address :</label>
+              <label className="text-[#160E4B] font-semibold block">Email Address</label>
               <div className="relative">
                 <input
                   type="email"
@@ -239,14 +236,14 @@ export const CustomerAuthModal: React.FC = () => {
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl focus:outline-hidden focus:border-[#F82BA9] font-medium"
+                  className="w-full h-10 pl-9 pr-3 bg-[#FFF5FA] border border-[#F3D5E8] rounded-sm focus:outline-none focus:border-[#160E4B] focus:bg-white"
                 />
-                <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-gray-800">Mobile Phone Number :</label>
+              <label className="text-[#160E4B] font-semibold block">Mobile Number</label>
               <div className="relative">
                 <input
                   type="tel"
@@ -254,37 +251,36 @@ export const CustomerAuthModal: React.FC = () => {
                   value={regPhone}
                   onChange={(e) => setRegPhone(e.target.value)}
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl focus:outline-hidden focus:border-[#F82BA9] font-medium"
+                  className="w-full h-10 pl-9 pr-3 bg-[#FFF5FA] border border-[#F3D5E8] rounded-sm focus:outline-none focus:border-[#160E4B] focus:bg-white"
                 />
-                <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
+                <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-gray-800">Create Password :</label>
+              <label className="text-[#160E4B] font-semibold block">Password</label>
               <div className="relative">
                 <input
                   type="password"
                   placeholder="At least 6 characters"
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl focus:outline-hidden focus:border-[#F82BA9] font-medium"
+                  className="w-full h-10 pl-9 pr-3 bg-[#FFF5FA] border border-[#F3D5E8] rounded-sm focus:outline-none focus:border-[#160E4B] focus:bg-white"
                 />
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer mt-1 disabled:opacity-50"
+              className="w-full h-11 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-semibold text-xs rounded-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               Create Account <UserPlus className="w-4 h-4" />
             </button>
 
-            {/* Bottom Toggle Link */}
-            <div className="pt-2 text-center text-xs">
-              <span className="text-gray-500">Already have an account? </span>
+            <div className="pt-1 text-center text-xs text-slate-500">
+              Already have an account?{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -292,14 +288,13 @@ export const CustomerAuthModal: React.FC = () => {
                   setSuccessMsg('');
                   openAuthModal('login');
                 }}
-                className="font-extrabold text-[#160E4B] hover:underline cursor-pointer inline-flex items-center gap-1"
+                className="font-semibold text-[#160E4B] hover:underline cursor-pointer inline-flex items-center gap-1"
               >
-                Sign In here <ArrowRight className="w-3.5 h-3.5" />
+                Sign in <ArrowRight className="w-3 h-3" />
               </button>
             </div>
           </form>
         )}
-
       </div>
     </div>
   );

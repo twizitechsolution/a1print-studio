@@ -216,6 +216,9 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
     initSession(template);
   }, [template.id]);
 
+  // Active Angle Image state for multi-angle photo gallery switching (declared before liveCanvasRef effect!)
+  const [activeAngleImage, setActiveAngleImage] = useState<string | null>(null);
+
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
@@ -231,13 +234,13 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
           if (active) console.warn('Live canvas render error:', err);
         });
       }
-    }, 150);
+    }, 100);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [template, photoValues, textValues]);
+  }, [template, photoValues, textValues, activeAngleImage]);
 
   const FONT_OPTIONS = [
     'Playfair Display',
@@ -295,9 +298,6 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
   const [isExporting, setIsExporting] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [previewModalImage, setPreviewModalImage] = useState<string | null>(null);
-
-  // Active Angle Image state for multi-angle photo gallery switching
-  const [activeAngleImage, setActiveAngleImage] = useState<string | null>(null);
 
   const samplePreviewImg =
     template.baseImageUrl ||
@@ -551,6 +551,25 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
     }
   };
 
+  // Amazon / Flipkart-style cursor-tracking hover zoom state for reading fine frame details
+  const [zoomState, setZoomState] = useState<{ active: boolean; x: number; y: number }>({
+    active: false,
+    x: 50,
+    y: 50,
+  });
+
+  const handlePreviewMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    setZoomState({ active: true, x, y });
+  };
+
+  const handlePreviewMouseLeave = () => {
+    setZoomState((prev) => ({ ...prev, active: false }));
+  };
+
   // Detect if customer has started customization (entered text or uploaded photo)
   const hasStartedCustomization = useMemo(() => {
     const safeText = textValues || {};
@@ -601,9 +620,11 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
               </span>
             </div>
 
-            {/* Interactive Main Frame Template Canvas (Synthetic Black Wood Frame + Shared HTML5 Canvas Compositor) */}
-            <div 
-              className="relative w-full rounded-xs border-[12px] sm:border-[16px] border-black shadow-[0_25px_60px_rgba(0,0,0,0.6)] bg-white overflow-hidden font-serif select-none transition-all max-w-[360px]"
+            {/* Interactive Main Frame Template Canvas (with Amazon/Flipkart-style Hover Zoom!) */}
+            <div
+              onMouseMove={handlePreviewMouseMove}
+              onMouseLeave={handlePreviewMouseLeave}
+              className="relative w-full rounded-xs border-[12px] sm:border-[16px] border-black shadow-[0_25px_60px_rgba(0,0,0,0.6)] bg-white overflow-hidden font-serif select-none transition-all max-w-[380px] cursor-zoom-in"
               style={{
                 aspectRatio: template.documentDimensions?.width && template.documentDimensions?.height
                   ? `${template.documentDimensions.width} / ${template.documentDimensions.height}`
@@ -613,8 +634,17 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
               <canvas
                 id="live-frame-canvas"
                 ref={liveCanvasRef}
-                className="w-full h-full block object-contain"
+                className="w-full h-full block object-contain transition-transform duration-150 ease-out"
+                style={{
+                  transform: zoomState.active ? 'scale(2.15)' : 'scale(1)',
+                  transformOrigin: `${zoomState.x}% ${zoomState.y}%`,
+                }}
               />
+              {!zoomState.active && (
+                <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-xs text-white text-[10px] font-semibold absolute bottom-2.5 right-2.5 pointer-events-none">
+                  <span>Hover to zoom</span>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -663,25 +693,44 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
             {template.title}
           </h1>
 
-          {/* Dynamic Price & Ratings Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex items-baseline gap-2">
-              <span className="font-extrabold text-xl sm:text-2xl text-[#F82BA9]">
-                {String(selectedSize).toUpperCase().includes('A3') ? 'Rs.999.00' : 'Rs.699.00'}
-              </span>
-              <span className="text-xs sm:text-sm text-gray-400 line-through">
-                {String(selectedSize).toUpperCase().includes('A3') ? 'Rs.1,499.00' : 'Rs.999.00'}
-              </span>
-              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                {String(selectedSize).toUpperCase().includes('A3') ? '33% OFF' : '30% OFF'}
-              </span>
-            </div>
+          {/* Dynamic Price & Ratings Bar (Synced with Admin Product Pricing) */}
+          {(() => {
+            const sizesList = Array.isArray(template.product?.sizes) ? template.product.sizes : [];
+            const a4Opt = sizesList.find((s: any) => String(s.id || s.name).toUpperCase().includes('A4')) || sizesList[0];
+            const a3Opt = sizesList.find((s: any) => String(s.id || s.name).toUpperCase().includes('A3')) || sizesList[1];
+            const isA3 = String(selectedSize).toUpperCase().includes('A3');
+            const activePrice = isA3
+              ? (a3Opt?.price ?? Math.round((template.basePrice || 699) * 1.4))
+              : (a4Opt?.price ?? template.basePrice ?? 699);
+            const activeOrig = isA3
+              ? (a3Opt?.originalPrice ?? Math.round((template.originalPrice || 999) * 1.4))
+              : (a4Opt?.originalPrice ?? template.originalPrice ?? 999);
+            const activeDisc = activeOrig > activePrice ? Math.round(((activeOrig - activePrice) / activeOrig) * 100) : 0;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-extrabold text-xl sm:text-2xl text-[#F82BA9] tabular-nums">
+                    Rs.{Number(activePrice).toLocaleString('en-IN')}.00
+                  </span>
+                  {activeOrig > activePrice && (
+                    <span className="text-xs sm:text-sm text-gray-400 line-through tabular-nums">
+                      Rs.{Number(activeOrig).toLocaleString('en-IN')}.00
+                    </span>
+                  )}
+                  {activeDisc > 0 && (
+                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 tabular-nums">
+                      {activeDisc}% OFF
+                    </span>
+                  )}
+                </div>
 
-            <div className="flex items-center gap-1.5 bg-pink-100/70 text-[#F82BA9] px-3 py-1 rounded-full text-xs font-extrabold border border-pink-200">
-              <Star className="w-3.5 h-3.5 fill-[#F82BA9] text-[#F82BA9]" />
-              <span>4.3 • 3 Reviews</span>
-            </div>
-          </div>
+                <div className="flex items-center gap-1.5 bg-[#FEEDF7]/70 text-[#F82BA9] px-3 py-1 rounded-full text-xs font-extrabold border border-[#F3B4DA]">
+                  <Star className="w-3.5 h-3.5 fill-[#F82BA9] text-[#F82BA9]" />
+                  <span>4.3 • 3 Reviews</span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Urgency & Trending Badges Row */}
@@ -696,7 +745,7 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
               <Flame className="w-3.5 h-3.5" /> Trending
             </span>
 
-            <span className="px-3 py-1.5 bg-pink-100 text-pink-900 rounded-xl border border-pink-200 flex items-center gap-1.5 text-[11px]">
+            <span className="px-3 py-1.5 bg-[#FEEDF7] text-pink-900 rounded-xl border border-[#F3B4DA] flex items-center gap-1.5 text-[11px]">
               <Clock className="w-3.5 h-3.5 text-[#F82BA9]" />
               <span>
                 {(() => {
@@ -715,45 +764,61 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
           <label className="block text-xs font-extrabold text-gray-800">
             Size (Select frame size)
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            {/* A4 Size (Default) */}
-            <div
-              onClick={() => setSelectedSize('A4')}
-              className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                !String(selectedSize).toUpperCase().includes('A3')
-                  ? 'border-[#F82BA9] bg-[#F82BA9]/5 ring-2 ring-[#F82BA9]'
-                  : 'border-gray-200 bg-white hover:border-gray-300'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <h4 className="font-extrabold text-sm text-[#160E4B]">A4 (8x12 Inch)</h4>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 bg-pink-100 text-[#F82BA9] rounded-md">Default</span>
-              </div>
-              <div className="flex items-baseline gap-1.5 mt-1">
-                <span className="font-extrabold text-sm text-[#F82BA9]">Rs.699.00</span>
-                <span className="text-xs text-gray-400 line-through">Rs.999.00</span>
-              </div>
-            </div>
+          {/* Dynamic A4 / A3 Size Cards */}
+          {(() => {
+            const sizesList = Array.isArray(template.product?.sizes) ? template.product.sizes : [];
+            const a4Opt = sizesList.find((s: any) => String(s.id || s.name).toUpperCase().includes('A4')) || sizesList[0];
+            const a3Opt = sizesList.find((s: any) => String(s.id || s.name).toUpperCase().includes('A3')) || sizesList[1];
+            const a4Price = a4Opt?.price ?? template.basePrice ?? 699;
+            const a4Orig = a4Opt?.originalPrice ?? template.originalPrice ?? 999;
+            const a3Price = a3Opt?.price ?? Math.round((template.basePrice || 699) * 1.4);
+            const a3Orig = a3Opt?.originalPrice ?? Math.round((template.originalPrice || 999) * 1.4);
+            return (
+              <div className="grid grid-cols-2 gap-3">
+                {/* A4 Size (Default) */}
+                <div
+                  onClick={() => setSelectedSize('A4')}
+                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
+                    !String(selectedSize).toUpperCase().includes('A3')
+                      ? 'border-[#F82BA9] bg-[#F82BA9]/5 ring-2 ring-[#F82BA9]'
+                      : 'border-gray-200 bg-white hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-extrabold text-sm text-[#160E4B]">A4 (8x12 Inch)</h4>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 bg-[#FEEDF7] text-[#F82BA9] rounded-md">Default</span>
+                  </div>
+                  <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
+                    <span className="font-extrabold text-sm text-[#F82BA9]">Rs.{Number(a4Price).toLocaleString('en-IN')}.00</span>
+                    {a4Orig > a4Price && (
+                      <span className="text-xs text-gray-400 line-through">Rs.{Number(a4Orig).toLocaleString('en-IN')}.00</span>
+                    )}
+                  </div>
+                </div>
 
-            {/* A3 Size */}
-            <div
-              onClick={() => setSelectedSize('A3')}
-              className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                String(selectedSize).toUpperCase().includes('A3')
-                  ? 'border-[#F82BA9] bg-[#F82BA9]/5 ring-2 ring-[#F82BA9]'
-                  : 'border-gray-200 bg-white hover:border-gray-300'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <h4 className="font-extrabold text-sm text-[#160E4B]">A3 (12x18 Inch)</h4>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded-md">Large</span>
+                {/* A3 Size */}
+                <div
+                  onClick={() => setSelectedSize('A3')}
+                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
+                    String(selectedSize).toUpperCase().includes('A3')
+                      ? 'border-[#F82BA9] bg-[#F82BA9]/5 ring-2 ring-[#F82BA9]'
+                      : 'border-gray-200 bg-white hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-extrabold text-sm text-[#160E4B]">A3 (12x18 Inch)</h4>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded-md">Large</span>
+                  </div>
+                  <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
+                    <span className="font-extrabold text-sm text-gray-900">Rs.{Number(a3Price).toLocaleString('en-IN')}.00</span>
+                    {a3Orig > a3Price && (
+                      <span className="text-xs text-gray-400 line-through">Rs.{Number(a3Orig).toLocaleString('en-IN')}.00</span>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div className="flex items-baseline gap-1.5 mt-1">
-                <span className="font-extrabold text-sm text-gray-900">Rs.999.00</span>
-                <span className="text-xs text-gray-400 line-through">Rs.1,499.00</span>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
         </div>
 
         {/* Scrollable Customization Box (Photo Uploads & Text Inputs in exact admin order) */}
@@ -904,7 +969,7 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
                               handleTextChange(newMsg);
                               setGeneratedZones((prev) => ({ ...prev, [zone.id]: true }));
                             }}
-                            className="text-[11px] font-extrabold text-[#F82BA9] hover:text-pink-700 bg-pink-50 hover:bg-pink-100 px-3 py-1 rounded-xl border border-pink-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                            className="text-[11px] font-extrabold text-[#F82BA9] hover:text-pink-700 bg-[#FEEDF7] hover:bg-[#FEEDF7] px-3 py-1 rounded-xl border border-[#F3B4DA] transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
                             title="Click to generate or regenerate custom message"
                           >
                             {hasBeenGenerated ? '🔄 Regenerate' : '✨ Generate'}
@@ -964,7 +1029,7 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
             <span>Express 3-5 Days Courier</span>
           </div>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-pink-600 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-[#F82BA9] shrink-0" />
             <span>300 GSM Archival Quality</span>
           </div>
         </div>
@@ -985,7 +1050,7 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
             className={`w-full py-4 text-white font-extrabold text-sm rounded-2xl shadow-xl transition-all flex items-center justify-center gap-2 ${
               template.product?.isSampleData
                 ? 'bg-gray-400 cursor-not-allowed opacity-70'
-                : 'bg-[#3C187B] hover:bg-[#2A1058] cursor-pointer'
+                : 'bg-[#2F2478] hover:bg-[#2A1058] cursor-pointer'
             }`}
           >
             {isExportingCanvas ? (
@@ -1088,7 +1153,7 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
               {watermarkSettings.enabled && (
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-30">
                   <div className="text-pink-500/40 font-extrabold text-2xl sm:text-3xl uppercase tracking-widest -rotate-45 select-none text-center px-6 py-3 border-4 border-pink-500/40 rounded-2xl backdrop-blur-[0.5px]">
-                    {watermarkSettings.text || 'A1PRINT STUDIO SAMPLE'}
+                    {watermarkSettings.text || 'A1 Print SAMPLE'}
                   </div>
                 </div>
               )}

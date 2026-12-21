@@ -288,14 +288,14 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
             {/* Smart Frame Template Linking */}
             {availableTemplates.length > 0 && (
               <div className="p-3 bg-purple-950/30 border border-purple-500/30 rounded-xl space-y-1.5">
-                <label className="text-xs font-bold text-purple-300 flex items-center gap-1.5">
+                <label className="text-xs font-bold text-[#3C187B] dark:text-purple-300 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-pink-400" />
                   <span>Link Universal Template (Optional) :</span>
                 </label>
                 <select
                   value={linkedFrameTemplateId}
                   onChange={(e) => handleSelectTemplate(e.target.value)}
-                  className="w-full px-3 py-2 bg-zinc-900 border border-purple-500/40 rounded-lg text-purple-200 text-xs font-bold focus:outline-none cursor-pointer"
+                  className="w-full px-3 py-2 bg-zinc-900 border border-purple-500/40 rounded-lg text-[#160E4B] dark:text-purple-200 text-xs font-bold focus:outline-none cursor-pointer"
                 >
                   <option value="">-- No Template Linked --</option>
                   {availableTemplates.map((t) => (
@@ -309,13 +309,13 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
             
             <div className="grid grid-cols-12 gap-3">
               <div className="col-span-4 space-y-1.5">
-                <label className="text-xs font-semibold text-purple-300 block">Product ID / SKU :</label>
+                <label className="text-xs font-semibold text-[#3C187B] dark:text-purple-300 block">Product ID / SKU :</label>
                 <input
                   type="text"
                   placeholder="e.g. PRD-1004"
                   value={productId}
                   onChange={(e) => setProductId(e.target.value)}
-                  className="w-full px-3 py-2 bg-zinc-900 border border-purple-500/40 rounded-lg text-purple-200 text-xs font-mono font-bold focus:outline-none focus:border-purple-400 transition-colors"
+                  className="w-full px-3 py-2 bg-zinc-900 border border-purple-500/40 rounded-lg text-[#160E4B] dark:text-purple-200 text-xs font-mono font-bold focus:outline-none focus:border-purple-400 transition-colors"
                 />
               </div>
 
@@ -348,22 +348,22 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="text-gray-300">Offer Price (₹) :</label>
+                <label className="text-[#54595F] dark:text-gray-300">Offer Price (₹) :</label>
                 <input
                   type="number"
                   value={price}
                   onChange={(e) => setPrice(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 bg-[#1A2035] border border-[#262E4A] rounded-xl text-white font-mono"
+                  className="w-full px-3 py-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-mono"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-gray-300">Original Price (₹) :</label>
+                <label className="text-[#54595F] dark:text-gray-300">Original Price (₹) :</label>
                 <input
                   type="number"
                   value={originalPrice}
                   onChange={(e) => setOriginalPrice(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 bg-[#1A2035] border border-[#262E4A] rounded-xl text-white font-mono"
+                  className="w-full px-3 py-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-mono"
                 />
               </div>
 
@@ -374,7 +374,7 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
                   min="0"
                   value={stockQuantity}
                   onChange={(e) => setStockQuantity(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 bg-[#1A2035] border border-emerald-500/40 rounded-xl text-emerald-400 font-mono"
+                  className="w-full px-3 py-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-emerald-500/40 rounded-xl text-emerald-400 font-mono"
                 />
               </div>
             </div>
@@ -436,14 +436,14 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
             </div>
 
             {/* Multi-Image Upload & Angle Thumbnails Section */}
-            <div className="space-y-2 pt-2 border-t border-[#262E4A]">
+            <div className="space-y-2 pt-2 border-t border-[#F3D5E8] dark:border-slate-700/80">
               <div className="flex items-center justify-between">
-                <label className="text-gray-300 block">Product Angle Photos ({angleImages.length}) :</label>
+                <label className="text-[#54595F] dark:text-gray-300 block">Product Angle Photos ({angleImages.length}) :</label>
                 <span className="text-[11px] text-pink-400">Upload 4-6 different angles</span>
               </div>
 
               {/* Upload Button */}
-              <label className="w-full py-3 bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer">
+              <label className="w-full py-3 bg-[#2563EB] hover:bg-blue-700 text-[#160E4B] dark:text-white font-bold text-xs rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer">
                 {isCompressing ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" /> Compressing Image...
@@ -460,7 +460,7 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
               {angleImages.length > 0 && (
                 <div className="grid grid-cols-4 gap-2 pt-2">
                   {angleImages.map((imgUrl, index) => (
-                    <div key={index} className="relative group w-full h-16 rounded-xl overflow-hidden border border-[#262E4A] bg-black">
+                    <div key={index} className="relative group w-full h-16 rounded-xl overflow-hidden border border-[#F3D5E8] dark:border-slate-700/80 bg-black">
                       <img src={imgUrl} alt={`Angle ${index + 1}`} className="w-full h-full object-cover" />
                       <button
                         type="button"
@@ -483,11 +483,11 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
 
           {/* Right Column: Live Poster & Detection Preview (6 Cols) */}
           <div className="lg:col-span-6 space-y-4">
-            <h3 className="text-xs font-extrabold text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
+            <h3 className="text-xs font-extrabold text-[#54595F] dark:text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
               <ImageIcon className="w-4 h-4 text-[#3B82F6]" /> Active Frame Preview
             </h3>
 
-            <div className="w-full h-64 sm:h-72 rounded-2xl border-2 border-dashed border-[#262E4A] bg-[#1A2035] flex items-center justify-center overflow-hidden relative shadow-inner">
+            <div className="w-full h-64 sm:h-72 rounded-2xl border-2 border-dashed border-[#F3D5E8] dark:border-slate-700/80 bg-[#FFF5FA] dark:bg-[#1D173A] flex items-center justify-center overflow-hidden relative shadow-inner">
               {uploadedPosterUrl ? (
                 <img src={uploadedPosterUrl} alt="Preview" className="w-full h-full object-contain" />
               ) : (
@@ -500,8 +500,8 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
             </div>
 
             {/* Smart Detection Info */}
-            <div className="p-4 bg-[#1A2035] rounded-2xl border border-[#262E4A] space-y-2 text-xs">
-              <h4 className="font-extrabold text-white flex items-center gap-1.5">
+            <div className="p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-2 text-xs">
+              <h4 className="font-extrabold text-[#160E4B] dark:text-white flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-amber-400" /> Frame Customization Setup
               </h4>
               <p className="text-[11px] text-gray-400 leading-relaxed">
@@ -513,10 +513,10 @@ export const AdminProductListingModal: React.FC<AdminProductListingModalProps> =
         </div>
 
         {/* Modal Actions Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-[#262E4A] pt-4">
+        <div className="flex items-center justify-end gap-3 border-t border-[#F3D5E8] dark:border-slate-700/80 pt-4">
           <button
             onClick={onClose}
-            className="px-5 py-2.5 bg-[#1A2035] hover:bg-[#262E4A] text-gray-300 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+            className="px-5 py-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] hover:bg-[#262E4A] text-[#54595F] dark:text-gray-300 font-bold text-xs rounded-xl transition-colors cursor-pointer"
           >
             Cancel
           </button>

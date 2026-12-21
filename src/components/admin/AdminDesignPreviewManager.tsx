@@ -54,7 +54,7 @@ export const AdminDesignPreviewManager: React.FC = () => {
     <div className="space-y-6 font-jost">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-playfair text-xl font-bold text-white flex items-center gap-2">
+          <h3 className="font-playfair text-xl font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
             <Palette className="w-5 h-5 text-purple-400" /> Live Preview Settings & Anti-Piracy Watermark
           </h3>
           <p className="text-xs text-gray-400">Configure canvas preview watermarks, default background colors, and template font styling defaults.</p>
@@ -76,13 +76,13 @@ export const AdminDesignPreviewManager: React.FC = () => {
       )}
 
       {/* Watermark Protection Card */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] space-y-4 shadow-xl">
-        <h4 className="font-bold text-sm text-white flex items-center gap-2">
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-4 shadow-xl">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
           <Eye className="w-4 h-4 text-purple-400" /> Live Preview Canvas Watermark Protection
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div className="sm:col-span-8 space-y-3">
-            <label className="flex items-center gap-2 text-xs text-gray-300 font-bold cursor-pointer">
+            <label className="flex items-center gap-2 text-xs text-[#54595F] dark:text-gray-300 font-bold cursor-pointer">
               <input
                 type="checkbox"
                 checked={watermarkEnabled}
@@ -93,7 +93,7 @@ export const AdminDesignPreviewManager: React.FC = () => {
                     JSON.stringify({ enabled: e.target.checked, text: watermarkText })
                   );
                 }}
-                className="rounded-md bg-[#1A2035] border-[#262E4A]"
+                className="rounded-md bg-[#FFF5FA] dark:bg-[#1D173A] border-[#F3D5E8] dark:border-slate-700/80"
               />
               Enable Anti-Piracy Watermark Overlay on Storefront Preview Modals
             </label>
@@ -110,11 +110,11 @@ export const AdminDesignPreviewManager: React.FC = () => {
                   );
                 }}
                 placeholder="Watermark Text (e.g. A1PRINT STUDIO SAMPLE)"
-                className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden font-mono"
+                className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden font-mono"
               />
             </div>
           </div>
-          <div className="sm:col-span-4 flex items-center justify-center p-4 bg-[#1A2035] rounded-xl border border-[#262E4A] relative overflow-hidden min-h-[100px]">
+          <div className="sm:col-span-4 flex items-center justify-center p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 relative overflow-hidden min-h-[100px]">
             <span className="font-bold text-xs text-gray-400">Sample Frame</span>
             {watermarkEnabled && (
               <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
@@ -128,8 +128,8 @@ export const AdminDesignPreviewManager: React.FC = () => {
       </div>
 
       {/* Default Canvas Defaults */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] space-y-4 shadow-xl">
-        <h4 className="font-bold text-sm text-white flex items-center gap-2">
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-4 shadow-xl">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
           <Sliders className="w-4 h-4 text-blue-400" /> Global Canvas Defaults
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -151,7 +151,7 @@ export const AdminDesignPreviewManager: React.FC = () => {
             <select
               value={defaultFontFamily}
               onChange={(e) => setDefaultFontFamily(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white font-bold focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white font-bold focus:outline-hidden"
             >
               <option value="Playfair Display">Playfair Display (Elegant Serif)</option>
               <option value="Great Vibes">Great Vibes (Script Cursive)</option>

@@ -1,85 +1,83 @@
 import React from 'react';
 import { Product } from '../../types';
+import { Sparkles, Star, TrendingUp } from 'lucide-react';
 import { ProductFrameDisplay } from './ProductFrameDisplay';
-import { Star, Sparkles, ArrowRight } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
   onSelectProduct: (product: Product) => void;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
-  product,
-  onSelectProduct,
-}) => {
-  if (!product) return null;
-  const defaultSize = (product.sizes && product.sizes[0]) || { price: 699, originalPrice: 999 };
+export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelectProduct }) => {
+  const defaultSize =
+    product.sizes && product.sizes.length > 0
+      ? product.sizes[0]
+      : {
+          price: 699,
+          originalPrice: 999,
+          discountPercentage: 30,
+        };
+  const price = defaultSize?.price || 699;
+  const originalPrice = defaultSize?.originalPrice || 999;
+  const discount =
+    defaultSize?.discountPercentage ||
+    (originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
 
   return (
-    <div 
+    <article
       onClick={() => onSelectProduct(product)}
-      className="group bg-white rounded-3xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer font-jost"
+      className="group bg-white rounded-2xl border border-pink-100/90 shadow-[0_4px_18px_rgba(22,14,75,0.06)] hover:shadow-[0_18px_36px_rgba(248,43,169,0.18)] hover:border-[#F82BA9]/60 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer font-jost"
     >
-      {/* Product Image Container matching reference website lovecraftbyse.com/shop/ */}
-      <div 
-        className={`relative w-full overflow-hidden p-3 flex items-center justify-center bg-gray-100 transition-all ${
-          (product as any)?.orientation === 'landscape' ? 'aspect-4/3' : 'aspect-3/4'
-        }`}
-        style={{
-          backgroundImage: "url('https://lovecraftbyse.com/wp-content/uploads/2025/06/single-bg.webp')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        {/* Badges Top Bar */}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
-          {product.isSampleData ? (
-            <span className="px-2.5 py-1 bg-amber-500 text-white text-[10px] font-extrabold rounded-md shadow-xs flex items-center gap-1">
-              Demo / Sample Product
-            </span>
-          ) : product.bestseller ? (
-            <span className="px-2.5 py-1 bg-[#3B82F6] text-white text-[10px] font-extrabold rounded-md shadow-xs flex items-center gap-1">
-              Bestseller
-            </span>
-          ) : (
-            <span />
-          )}
-
-          <span className="px-2.5 py-1 bg-[#F82BA9] text-white text-[10px] font-extrabold rounded-md shadow-xs">
-            33% Off
+      {/* Image Container */}
+      <div className="relative bg-[#FFF5FA] aspect-[4/5] overflow-hidden p-2">
+        {/* Top-Left Bestseller / Popular Blue Badge */}
+        {product.bestseller && (
+          <span className="absolute top-3 left-3 z-20 px-2.5 py-1 bg-[#0B94FC] text-white text-[10px] font-bold rounded-full shadow-sm inline-flex items-center gap-1">
+            <TrendingUp className="w-3 h-3" /> BestSeller
           </span>
-        </div>
+        )}
 
-        {/* Full Frame Poster with Populated Sample Data Overlay */}
-        <div className="w-full h-full group-hover:scale-105 transition-transform duration-500 flex items-center justify-center">
-          <ProductFrameDisplay product={product} fontScale={0.42} />
-        </div>
+        {/* Top-Right Vibrant Pink Discount Badge */}
+        {discount > 0 && (
+          <span className="absolute top-3 right-3 z-20 px-2.5 py-1 bg-[#F82BA9] text-white text-[10px] font-extrabold rounded-full shadow-sm tabular-nums">
+            {discount}% Off
+          </span>
+        )}
 
-        {/* Rating Badge Bottom Right */}
-        <div className="absolute bottom-3 right-3 bg-emerald-600 text-white font-extrabold text-[10px] px-2 py-0.5 rounded-sm flex items-center gap-1 shadow-md z-10">
-          <span>4.9</span>
-          <Star className="w-3 h-3 fill-white text-white" />
+        {/* Bottom-Right Rating Pill (only when product has a real rating) */}
+        {typeof product.rating === 'number' && product.rating > 0 && (
+          <span className="absolute bottom-3 right-3 z-20 px-2 py-0.5 bg-[#15803D] text-white text-[10.5px] font-bold rounded-full shadow-sm inline-flex items-center gap-1 tabular-nums">
+            {product.rating.toFixed(1)} <Star className="w-2.5 h-2.5 fill-white text-white" />
+          </span>
+        )}
+
+        <div className="w-full h-full rounded-xl overflow-hidden bg-white">
+          <ProductFrameDisplay
+            product={product}
+            className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500"
+          />
         </div>
       </div>
 
-      {/* Product Details & Price Footer */}
-      <div className="p-5 space-y-3 bg-white flex-1 flex flex-col justify-between">
+      {/* Details */}
+      <div className="p-4 flex-1 flex flex-col justify-between gap-3 text-center">
         <div className="space-y-1">
-          <span className="text-[10px] font-extrabold text-[#F82BA9] uppercase tracking-wider block">
-            {product.categoryLabel}
-          </span>
-          <h3 className="font-playfair text-base font-bold text-gray-900 group-hover:text-[#F82BA9] transition-colors line-clamp-1">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3C187B]/65">
+            {product.categoryLabel || 'Custom Frame'}
+          </p>
+          <h3 className="font-jost font-bold text-[14.5px] text-[#160E4B] group-hover:text-[#F82BA9] transition-colors line-clamp-2 leading-snug">
             {product.title}
           </h3>
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-          <div>
-            <span className="text-[10px] text-gray-400 block font-semibold">Starts from</span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-extrabold text-base text-[#160E4B]">Rs.{defaultSize.price}.00</span>
-              <span className="text-xs text-gray-400 line-through">Rs.{defaultSize.originalPrice}</span>
-            </div>
+        <div className="space-y-3">
+          <div className="flex items-baseline justify-center gap-2 tabular-nums">
+            <span className="font-jost font-extrabold text-[17px] text-[#F82BA9]">
+              Rs. {price}.00
+            </span>
+            {originalPrice > price && (
+              <span className="text-xs text-slate-400 line-through">Rs. {originalPrice}</span>
+            )}
           </div>
 
           <button
@@ -88,13 +86,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               e.stopPropagation();
               onSelectProduct(product);
             }}
-            className="px-4 py-2 bg-[#3C187B] hover:bg-[#251877] text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+            className="w-full h-10 px-4 a1-gradient-btn text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            Start Design <ArrowRight className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Start Design</span>
           </button>
         </div>
       </div>
-
-    </div>
+    </article>
   );
 };

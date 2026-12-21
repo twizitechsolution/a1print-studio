@@ -13,7 +13,7 @@ export const NoProductsFound: React.FC<NoProductsFoundProps> = ({
   return (
     <div className="py-16 px-4 max-w-xl mx-auto text-center font-jost animate-fadeIn select-none">
       <div className="p-8 bg-white dark:bg-[#121829] rounded-3xl border border-slate-200 dark:border-[#262E4A] shadow-xl space-y-5">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-pink-50 dark:bg-pink-950/40 text-[#F82BA9] flex items-center justify-center border border-pink-200 dark:border-pink-800/40 shadow-inner">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FEEDF7] dark:bg-pink-950/40 text-[#F82BA9] flex items-center justify-center border border-[#F3B4DA] dark:border-pink-800/40 shadow-inner">
           <PackageX className="w-8 h-8" />
         </div>
 

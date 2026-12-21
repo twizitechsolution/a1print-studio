@@ -155,9 +155,9 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
     <div className="space-y-6 font-jost text-white">
       
       {/* Top Action Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#121829] p-6 rounded-2xl border border-[#262E4A] shadow-xl">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white dark:bg-[#15112B] p-6 rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl">
         <div>
-          <h2 className="font-playfair text-2xl font-extrabold text-white">
+          <h2 className="font-playfair text-2xl font-extrabold text-[#160E4B] dark:text-white">
             No-Code Visual Frame Template Builder
           </h2>
           <p className="text-xs text-gray-400 mt-1">
@@ -184,8 +184,8 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Interactive Visual Canvas Workspace (7 Cols) */}
-        <div className="lg:col-span-7 bg-[#121829] p-6 rounded-2xl border border-[#262E4A] shadow-xl flex flex-col items-center justify-center space-y-4">
-          <div className="flex items-center justify-between w-full text-xs text-gray-400 font-bold border-b border-[#262E4A] pb-3">
+        <div className="lg:col-span-7 bg-white dark:bg-[#15112B] p-6 rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl flex flex-col items-center justify-center space-y-4">
+          <div className="flex items-center justify-between w-full text-xs text-gray-400 font-bold border-b border-[#F3D5E8] dark:border-slate-700/80 pb-3">
             <span className="flex items-center gap-1.5"><Layers className="w-4 h-4 text-[#3B82F6]" /> Visual Canvas Editor</span>
             <span>Aspect Ratio: 3:4.4</span>
           </div>
@@ -271,8 +271,8 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
         <div className="lg:col-span-5 space-y-6">
           
           {/* Base Frame Settings */}
-          <div className="bg-[#121829] p-5 rounded-2xl border border-[#262E4A] shadow-xl space-y-4 text-xs">
-            <h3 className="font-bold text-sm text-white flex items-center gap-2">
+          <div className="bg-white dark:bg-[#15112B] p-5 rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl space-y-4 text-xs">
+            <h3 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
               <Sliders className="w-4 h-4 text-[#3B82F6]" /> Base Frame Details
             </h3>
 
@@ -282,7 +282,7 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3 py-2 bg-[#1A2035] border border-[#262E4A] text-white rounded-xl"
+                className="w-full px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 text-white rounded-xl"
               />
             </div>
 
@@ -293,7 +293,7 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
                   type="number"
                   value={basePrice}
                   onChange={(e) => setBasePrice(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-[#1A2035] border border-[#262E4A] text-white rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 text-white rounded-xl"
                 />
               </div>
 
@@ -303,7 +303,7 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
                   type="number"
                   value={originalPrice}
                   onChange={(e) => setOriginalPrice(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-[#1A2035] border border-[#262E4A] text-white rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 text-white rounded-xl"
                 />
               </div>
             </div>
@@ -314,16 +314,16 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
                 type="text"
                 value={baseImageUrl}
                 onChange={(e) => setBaseImageUrl(e.target.value)}
-                className="w-full px-3 py-2 bg-[#1A2035] border border-[#262E4A] text-white rounded-xl"
+                className="w-full px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 text-white rounded-xl"
               />
             </div>
           </div>
 
           {/* Layer Management Tools (Photo Slots & Text Zones) */}
-          <div className="bg-[#121829] p-5 rounded-2xl border border-[#262E4A] shadow-xl space-y-4 text-xs">
+          <div className="bg-white dark:bg-[#15112B] p-5 rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl space-y-4 text-xs">
             
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-white">Canvas Layer Tools</h3>
+              <h3 className="font-bold text-sm text-[#160E4B] dark:text-white">Canvas Layer Tools</h3>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -344,9 +344,9 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
 
             {/* Photo Slots Inspector */}
             <div className="space-y-3 pt-2">
-              <h4 className="font-bold text-gray-300 text-xs uppercase tracking-wider">Photo Slots ({photoSlots.length})</h4>
+              <h4 className="font-bold text-[#54595F] dark:text-gray-300 text-xs uppercase tracking-wider">Photo Slots ({photoSlots.length})</h4>
               {photoSlots.map((slot) => (
-                <div key={slot.id} className="p-3 bg-[#1A2035] rounded-xl border border-[#262E4A] space-y-2">
+                <div key={slot.id} className="p-3 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-2">
                   <div className="flex items-center justify-between">
                     <input
                       type="text"
@@ -400,9 +400,9 @@ export const AdminFrameBuilder: React.FC<AdminFrameBuilderProps> = ({ onSaveTemp
 
             {/* Text Zones Inspector */}
             <div className="space-y-3 pt-2">
-              <h4 className="font-bold text-gray-300 text-xs uppercase tracking-wider">Dynamic Text Zones ({textZones.length})</h4>
+              <h4 className="font-bold text-[#54595F] dark:text-gray-300 text-xs uppercase tracking-wider">Dynamic Text Zones ({textZones.length})</h4>
               {textZones.map((zone) => (
-                <div key={zone.id} className="p-3 bg-[#1A2035] rounded-xl border border-[#262E4A] space-y-2">
+                <div key={zone.id} className="p-3 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-2">
                   <div className="flex items-center justify-between">
                     <input
                       type="text"

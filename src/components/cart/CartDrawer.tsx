@@ -25,59 +25,99 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end font-jost select-none animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex justify-end font-jost animate-fadeIn">
       {/* Backdrop */}
-      <div 
+      <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/60 backdrop-blur-2xs transition-opacity"
+        className="fixed inset-0 bg-[#160E4B]/55 backdrop-blur-xs transition-opacity"
       />
 
-      {/* Slide-Over Drawer Panel */}
+      {/* Drawer Panel */}
       <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between z-10">
-        
-        {/* Drawer Header */}
-        <div className="p-5 bg-[#3C187B] text-white flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-pink-300" />
+        {/* Header */}
+        <div className="px-5 py-4 bg-gradient-to-r from-[#341D61] to-[#F82BA9] text-white flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <ShoppingBag className="w-5 h-5" />
             <h3 className="font-bold text-base">Your Cart ({items.length})</h3>
           </div>
-          <button onClick={onClose} className="p-1 text-purple-200 hover:text-white rounded-lg">
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 text-white/80 hover:text-white rounded-full hover:bg-white/15 transition-colors cursor-pointer"
+            aria-label="Close Cart"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Drawer Items Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-[#FFF5FA]/50">
           {items.length === 0 ? (
-            <div className="text-center py-16 space-y-3 text-gray-500">
-              <p className="font-bold text-sm text-gray-800">Your cart is empty</p>
+            <div className="text-center py-20 space-y-4">
+              <div className="w-14 h-14 rounded-full bg-[#FEEDF7] text-[#F82BA9] flex items-center justify-center mx-auto">
+                <ShoppingBag className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-bold text-base text-[#160E4B]">Your cart is empty</p>
+                <p className="text-xs text-[#646D82]">Pick a frame design to start customizing your gift.</p>
+              </div>
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onNavigate('catalog');
                 }}
-                className="px-6 py-2.5 bg-[#F82BA9] text-white font-bold text-xs rounded-xl shadow-md"
+                className="h-10 px-7 a1-gradient-btn text-white font-bold text-xs rounded-full shadow-md cursor-pointer"
               >
                 Browse Custom Frames
               </button>
             </div>
           ) : (
             items.map((item) => (
-              <div key={item.id} className="p-4 bg-gray-50 rounded-2xl border border-gray-200 flex items-center gap-3">
-                {/* Bulletproof Live Frame Thumbnail Component */}
-                <div className="w-16 h-20 shrink-0">
+              <div
+                key={item.id}
+                className="p-3.5 bg-white rounded-2xl border border-pink-100 shadow-xs flex items-start gap-3.5"
+              >
+                <div className="w-16 h-20 shrink-0 rounded-xl overflow-hidden border border-pink-100 bg-[#FFF5FA]">
                   <LiveCustomizedFrameThumbnail item={item} />
                 </div>
 
-                <div className="flex-1 space-y-1 text-xs">
-                  <h4 className="font-bold text-gray-900 line-clamp-1">{item.product?.title || 'Custom Photo Frame'}</h4>
-                  <span className="text-[#F82BA9] font-bold block">{item.selectedSize?.name || 'A4 (8x12 Inch)'}</span>
-                  <span className="font-extrabold text-sm text-gray-900 block">₹{item.itemTotalPrice}</span>
+                <div className="flex-1 min-w-0 space-y-1 text-xs">
+                  <h4 className="font-bold text-[#160E4B] line-clamp-1">
+                    {item.product?.title || 'Custom Photo Frame'}
+                  </h4>
+                  <p className="text-[11px] text-[#F82BA9] font-semibold">
+                    {item.selectedSize?.name || 'A4 (8x12 Inch)'}
+                  </p>
+                  <div className="flex items-center justify-between pt-1.5">
+                    <div className="inline-flex items-center border border-pink-200 rounded-full bg-[#FFF5FA]">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQuantity(item.id, Math.max(1, item.quantity - 1))}
+                        className="w-6 h-6 text-[#160E4B] hover:bg-pink-100 rounded-l-full font-bold cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <span className="px-2.5 text-[11px] font-bold tabular-nums">{item.quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
+                        className="w-6 h-6 text-[#160E4B] hover:bg-pink-100 rounded-r-full font-bold cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="font-extrabold text-sm text-[#160E4B] tabular-nums">
+                      Rs. {item.itemTotalPrice}
+                    </span>
+                  </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => onRemoveItem(item.id)}
-                  className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
+                  className="p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors cursor-pointer"
+                  aria-label="Remove item"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -86,38 +126,42 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
         </div>
 
-        {/* Drawer Footer */}
+        {/* Footer */}
         {items.length > 0 && (
-          <div className="p-5 bg-gray-50 border-t border-gray-200 space-y-4">
-            <div className="flex justify-between items-baseline font-bold text-sm">
-              <span className="text-gray-700">Subtotal:</span>
-              <span className="font-extrabold text-base text-[#F82BA9]">₹{subtotal}.00</span>
+          <div className="p-5 bg-white border-t border-pink-100 space-y-4">
+            <div className="flex justify-between items-baseline">
+              <span className="text-sm font-bold text-[#160E4B]">Subtotal:</span>
+              <span className="font-extrabold text-xl text-[#F82BA9] tabular-nums">
+                Rs. {subtotal}.00
+              </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onNavigate('cart');
                 }}
-                className="py-3 bg-white border border-gray-300 text-gray-800 font-bold text-xs rounded-xl hover:bg-gray-100"
+                className="h-11 bg-white border-2 border-pink-200 text-[#160E4B] font-bold text-xs rounded-full hover:border-[#F82BA9] transition-colors cursor-pointer"
               >
                 View Cart
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onNavigate('checkout');
                 }}
-                className="py-3 bg-[#F82BA9] hover:bg-[#D61B90] text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5"
+                className="h-11 a1-gradient-btn text-white font-bold text-xs rounded-full flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
               >
-                Checkout <ArrowRight className="w-3.5 h-3.5" />
+                <span>Checkout</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

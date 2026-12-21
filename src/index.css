@@ -1,21 +1,187 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
+    --a1-primary: #F82BA9;
+    --a1-primary-deep: #DF098C;
+    --a1-primary-hover: #D61B90;
+    --a1-navy: #160E4B;
+    --a1-purple: #3C187B;
+    --a1-indigo: #2F2478;
+    --a1-plum: #341D61;
+    --a1-blush: #FEEDF7;
+    --a1-blush-soft: #FFF5FA;
+    --a1-border: #F3D5E8;
+    --a1-text: #160E4B;
+    --a1-muted: #646D82;
+
+    /* Backward compatibility aliases */
     --color-primary: #F82BA9;
     --color-primary-dark: #D61B90;
     --color-navy: #160E4B;
     --color-purple: #3C187B;
     --color-pink-glow: #EE1299;
   }
+
+  html {
+    font-family: 'Jost', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #FFFFFF;
+    color: var(--a1-text);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Jost', 'Inter', sans-serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
+/* Guarantee crisp readable form controls in Light Mode across all admin pages (skip dark studio inspector inputs) */
+html.light input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.bg-slate-950):not(.bg-slate-900),
+html.light select:not(.bg-slate-950):not(.bg-slate-900),
+html.light textarea:not(.bg-slate-950):not(.bg-slate-900) {
+  color: #160E4B;
+}
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #94A3B8;
+}
+
+/* Seamlessly convert Template Studio Right Inspector to crisp Light Mode matching A1 Print UI */
+html.light .a1-studio-inspector {
+  background-color: #FFFFFF !important;
+  border-color: #F3D5E8 !important;
+  color: #160E4B !important;
+}
+html.light .a1-studio-inspector [class*="bg-slate-900"] {
+  background-color: #FFFFFF !important;
+}
+html.light .a1-studio-inspector [class*="bg-slate-950"],
+html.light .a1-studio-inspector [class*="bg-slate-800"] {
+  background-color: #FFF5FA !important;
+}
+html.light .a1-studio-inspector [class*="border-slate-800"],
+html.light .a1-studio-inspector [class*="border-slate-700"] {
+  border-color: #F3D5E8 !important;
+}
+html.light .a1-studio-inspector [class*="text-white"],
+html.light .a1-studio-inspector [class*="text-slate-100"],
+html.light .a1-studio-inspector [class*="text-slate-200"] {
+  color: #160E4B !important;
+}
+html.light .a1-studio-inspector [class*="text-slate-300"],
+html.light .a1-studio-inspector [class*="text-slate-400"],
+html.light .a1-studio-inspector [class*="text-slate-500"] {
+  color: #54595F !important;
+}
+html.light .a1-studio-inspector input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html.light .a1-studio-inspector select,
+html.light .a1-studio-inspector textarea {
+  color: #160E4B !important;
+  background-color: #FFF5FA !important;
+  border-color: #F3D5E8 !important;
+}
+html.light .a1-studio-inspector button[class*="bg-cyan-600"],
+html.light .a1-studio-inspector button[class*="bg-purple-600"],
+html.light .a1-studio-inspector button[class*="bg-blue-600"],
+html.light .a1-studio-inspector button[class*="bg-emerald-600"],
+html.light .a1-studio-inspector button[class*="bg-pink-600"],
+html.light .a1-studio-inspector button[class*="bg-indigo-600"],
+html.light .a1-studio-inspector label[class*="bg-[#F82BA9]"] {
+  color: #FFFFFF !important;
+}
+html.light .a1-studio-inspector button[class*="bg-cyan-600"] *,
+html.light .a1-studio-inspector button[class*="bg-purple-600"] *,
+html.light .a1-studio-inspector button[class*="bg-blue-600"] *,
+html.light .a1-studio-inspector button[class*="bg-emerald-600"] *,
+html.light .a1-studio-inspector button[class*="bg-pink-600"] *,
+html.light .a1-studio-inspector button[class*="bg-indigo-600"] *,
+html.light .a1-studio-inspector label[class*="bg-[#F82BA9]"] * {
+  color: #FFFFFF !important;
+}
+/* Ensure notice banners, selected rows & Corner Rounding presets stay crisp in Light Mode */
+html.light .a1-studio-inspector [class*="bg-purple-950"],
+html.light .a1-studio-inspector [class*="bg-indigo-950"],
+html.light .a1-studio-inspector [class*="bg-cyan-950"],
+html.light .a1-studio-inspector [class*="bg-pink-950"] {
+  background-color: #FEEDF7 !important;
+  color: #160E4B !important;
+  border-color: #F3B4DA !important;
+}
+html.light .a1-studio-inspector [class*="bg-purple-950"] *,
+html.light .a1-studio-inspector [class*="bg-indigo-950"] *,
+html.light .a1-studio-inspector [class*="bg-cyan-950"] * {
+  color: #160E4B !important;
+}
+html.light .a1-studio-inspector [class*="bg-slate-700"] {
+  background-color: #FEEDF7 !important;
+  color: #160E4B !important;
+}
+html.light .a1-studio-inspector button[class*="bg-[#3C187B]"],
+html.light .a1-studio-inspector button[class*="bg-[#F82BA9]"] {
+  color: #FFFFFF !important;
+}
+html.light .a1-studio-inspector button[class*="bg-[#3C187B]"] *,
+html.light .a1-studio-inspector button[class*="bg-[#F82BA9]"] * {
+  color: #FFFFFF !important;
+}
+
+/* Unified Royal-Indigo Dark Mode across ALL Admin tables, cards, borders & surfaces */
+html.dark .dark\:bg-zinc-950,
+html.dark .dark\:bg-zinc-900\/50,
+html.dark .dark\:bg-zinc-900\/40,
+html.dark .dark\:bg-zinc-900,
+html.dark .dark\:bg-\[\#15112B\],
+html.dark .dark\:bg-\[\#130E2A\] {
+  background-color: #1A133C !important;
+}
+html.dark .dark\:bg-\[\#0D0A1E\] {
+  background-color: #0F0B24 !important;
+}
+html.dark .dark\:bg-\[\#1D173A\] {
+  background-color: #221A4B !important;
+}
+html.dark .dark\:border-zinc-800,
+html.dark .dark\:border-zinc-800\/80,
+html.dark .dark\:border-zinc-800\/60,
+html.dark .dark\:border-slate-700\/80,
+html.dark .dark\:border-slate-800 {
+  border-color: #2C2358 !important;
+}
+html.dark .dark\:divide-zinc-800\/60 > :not(:first-child) {
+  border-color: #2C2358 !important;
+}
+html.dark thead.dark\:bg-zinc-900,
+html.dark thead[class*="bg-zinc-900"] {
+  background-color: #140F30 !important;
+}
+html.dark tbody tr:hover {
+  background-color: #241B52 !important;
+}
+
+/* Signature Font Families */
 .font-jost {
-  font-family: 'Jost', sans-serif;
+  font-family: 'Jost', 'Inter', sans-serif;
 }
 
 .font-playfair {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.font-jakarta {
+  font-family: 'Jost', 'Inter', sans-serif;
+}
+
+.font-inter {
+  font-family: 'Inter', 'Jost', sans-serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', monospace;
 }
 
 .font-dancing {
@@ -34,16 +200,68 @@
   font-family: 'Pacifico', cursive;
 }
 
-/* Reference site gradient text utility */
-.gradient-text {
-  background: linear-gradient(-27deg, #3C187B, #EE1299);
+/* Signature Brand Gradient Utilities (inspired by editorial gifting craft) */
+.a1-gradient-btn {
+  background: linear-gradient(119deg, #F82BA9 0%, #3C187B 100%);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+}
+
+.a1-gradient-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 10px 24px -6px rgba(248, 43, 169, 0.45);
+}
+
+.a1-gradient-heading {
+  background: linear-gradient(-27deg, #3C187B 0%, #EE1299 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   color: transparent;
 }
 
-/* Continuous Infinite Marquee Animation for Announcement Bar */
+.gradient-text {
+  background: linear-gradient(-27deg, #3C187B 0%, #EE1299 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Category Card Wavy Image Mask */
+.a1-wave-mask {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 88%,
+    88% 93%,
+    75% 96%,
+    62% 92%,
+    50% 89%,
+    38% 93%,
+    25% 97%,
+    12% 93%,
+    0 88%
+  );
+}
+
+/* Hero Blush Radial Glow Backdrop */
+.a1-hero-bg {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 200, 232, 0.72) 0%, rgba(254, 237, 247, 0) 42%),
+    radial-gradient(circle at 86% 24%, rgba(226, 208, 255, 0.65) 0%, rgba(254, 237, 247, 0) 46%),
+    radial-gradient(circle at 75% 88%, rgba(255, 194, 224, 0.55) 0%, rgba(254, 237, 247, 0) 44%),
+    linear-gradient(135deg, #FEEDF7 0%, #FFF7FB 48%, #F4EEFF 100%);
+}
+
+/* Category Section Warm Blush Wash */
+.a1-blush-bg {
+  background:
+    radial-gradient(circle at 8% 12%, rgba(248, 43, 169, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 92% 85%, rgba(60, 24, 123, 0.08) 0%, transparent 40%),
+    linear-gradient(180deg, #FEEDF7 0%, #FFF5FA 65%, #FFFFFF 100%);
+}
+
+/* Announcement Bar Infinite Marquee */
 @keyframes marquee {
   0% {
     transform: translateX(0%);
@@ -56,36 +274,60 @@
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee 22s linear infinite;
+  animation: marquee 28s linear infinite;
 }
 
 .animate-marquee:hover {
   animation-play-state: paused;
 }
 
-/* Custom scrollbars */
+/* Subtle Float Animation for Hero Product Showcase */
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 5s ease-in-out infinite;
+}
+
+/* Subtle Fade In */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+/* Warm Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #FFF5FA;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #E7B7D6;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #F82BA9;
 }
 
-/* Pulse animation for live photo preview frame dropzone */
-@keyframes dash {
-  to {
-    stroke-dashoffset: -20;
-  }
-}
-
+/* Customizer Dropzone Dashed Box */
 .dashed-box {
-  background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='8' ry='8' stroke='%23F82BA9' stroke-width='2' stroke-dasharray='6%2c 6' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='10' ry='10' stroke='%23F82BA9' stroke-width='2' stroke-dasharray='6%2c 6' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
 }

@@ -167,7 +167,7 @@ export const AdminUserRoleManager: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-playfair text-xl font-bold text-white flex items-center gap-2">
+          <h3 className="font-playfair text-xl font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
             <Shield className="w-5 h-5 text-indigo-400" /> Admin Users & Role Access Management
           </h3>
           <p className="text-xs text-gray-400">Add backend admin accounts with Login ID, password, and granular menu permissions saved to live database.</p>
@@ -180,73 +180,73 @@ export const AdminUserRoleManager: React.FC = () => {
       </div>
 
       {/* Create New Admin User Form Card */}
-      <div className="p-6 bg-[#121829] rounded-2xl border border-[#262E4A] space-y-5 shadow-xl">
-        <h4 className="font-bold text-sm text-white flex items-center gap-2 border-b border-[#262E4A] pb-3">
+      <div className="p-6 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-5 shadow-xl">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-slate-700/80 pb-3">
           <Plus className="w-4 h-4 text-emerald-400" /> Create New Admin User Account
         </h4>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div className="sm:col-span-4 space-y-1">
-            <label className="text-xs font-bold text-gray-300">Full Name *</label>
+            <label className="text-xs font-bold text-[#54595F] dark:text-gray-300">Full Name *</label>
             <input
               type="text"
               placeholder="e.g. Ramesh Kumar"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden"
             />
           </div>
 
           <div className="sm:col-span-4 space-y-1">
-            <label className="text-xs font-bold text-gray-300">Login ID / Username *</label>
+            <label className="text-xs font-bold text-[#54595F] dark:text-gray-300">Login ID / Username *</label>
             <input
               type="text"
               placeholder="e.g. ramesh_prod"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white font-mono placeholder-gray-500 focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white font-mono placeholder-gray-500 focus:outline-hidden"
             />
           </div>
 
           <div className="sm:col-span-4 space-y-1">
-            <label className="text-xs font-bold text-gray-300">Account Password *</label>
+            <label className="text-xs font-bold text-[#54595F] dark:text-gray-300">Account Password *</label>
             <input
               type="password"
               placeholder="Set Password (e.g. pass123)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden"
             />
           </div>
 
           <div className="sm:col-span-4 space-y-1">
-            <label className="text-xs font-bold text-gray-300">Email Address</label>
+            <label className="text-xs font-bold text-[#54595F] dark:text-gray-300">Email Address</label>
             <input
               type="email"
               placeholder="ramesh@a1print.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden"
             />
           </div>
 
           <div className="sm:col-span-4 space-y-1">
-            <label className="text-xs font-bold text-gray-300">Phone Number</label>
+            <label className="text-xs font-bold text-[#54595F] dark:text-gray-300">Phone Number</label>
             <input
               type="text"
               placeholder="9876543210"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3.5 py-2 rounded-xl text-xs text-white font-mono placeholder-gray-500 focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-white font-mono placeholder-gray-500 focus:outline-hidden"
             />
           </div>
 
           <div className="sm:col-span-4 space-y-1">
-            <label className="text-xs font-bold text-gray-300">Role Preset</label>
+            <label className="text-xs font-bold text-[#54595F] dark:text-gray-300">Role Preset</label>
             <select
               value={role}
               onChange={(e) => handleRoleChange(e.target.value as any)}
-              className="w-full bg-[#1A2035] border border-[#262E4A] px-3 py-2 rounded-xl text-xs text-white font-bold focus:outline-hidden"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-2 rounded-xl text-xs text-white font-bold focus:outline-hidden"
             >
               <option value="Super Admin">Super Admin (All Access)</option>
               <option value="Production Manager">Production Manager (Orders & Catalog)</option>
@@ -257,9 +257,9 @@ export const AdminUserRoleManager: React.FC = () => {
         </div>
 
         {/* Granular Checkboxes for 14 Core Modules */}
-        <div className="space-y-3 pt-3 border-t border-[#262E4A]">
+        <div className="space-y-3 pt-3 border-t border-[#F3D5E8] dark:border-slate-700/80">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-extrabold text-white flex items-center gap-1.5">
+            <label className="text-xs font-extrabold text-[#160E4B] dark:text-white flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5 text-indigo-400" /> Granted Menu Permissions ({allowedTabs.length} / 14 Modules Selected):
             </label>
             <button
@@ -282,7 +282,7 @@ export const AdminUserRoleManager: React.FC = () => {
                   className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
                     isChecked
                       ? 'bg-indigo-600/20 text-white border-indigo-500/50 shadow-sm'
-                      : 'bg-[#1A2035] text-gray-400 border-[#262E4A] hover:bg-[#262E4A]'
+                      : 'bg-[#FFF5FA] dark:bg-[#1D173A] text-gray-400 border-[#F3D5E8] dark:border-slate-700/80 hover:bg-[#262E4A]'
                   }`}
                 >
                   <div
@@ -318,12 +318,12 @@ export const AdminUserRoleManager: React.FC = () => {
       </div>
 
       {/* Authorized Admin Users Table */}
-      <div className="p-6 bg-[#121829] rounded-2xl border border-[#262E4A] shadow-xl space-y-4">
-        <h4 className="font-bold text-sm text-white">Authorized Database Admin Accounts ({users.length})</h4>
+      <div className="p-6 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl space-y-4">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white">Authorized Database Admin Accounts ({users.length})</h4>
         
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-jost">
-            <thead className="bg-[#1A2035] text-gray-400 text-[10px] font-extrabold uppercase border-b border-[#262E4A]">
+            <thead className="bg-[#FFF5FA] dark:bg-[#1D173A] text-gray-400 text-[10px] font-extrabold uppercase border-b border-[#F3D5E8] dark:border-slate-700/80">
               <tr>
                 <th className="py-3 px-4">User Name</th>
                 <th className="py-3 px-4">Login ID (Username)</th>
@@ -333,11 +333,11 @@ export const AdminUserRoleManager: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#262E4A] font-bold text-gray-200">
+            <tbody className="divide-y divide-[#262E4A] font-bold text-[#160E4B] dark:text-gray-200">
               {users.map((u) => (
-                <tr key={u.id} className="hover:bg-[#1A2035]/40 transition-colors">
-                  <td className="py-3 px-4 font-extrabold text-white">{u.name}</td>
-                  <td className="py-3 px-4 font-mono text-indigo-300">{u.username}</td>
+                <tr key={u.id} className="hover:bg-[#FFF5FA] dark:bg-[#1D173A]/40 transition-colors">
+                  <td className="py-3 px-4 font-extrabold text-[#160E4B] dark:text-white">{u.name}</td>
+                  <td className="py-3 px-4 font-mono text-[#3C187B] dark:text-indigo-300">{u.username}</td>
                   <td className="py-3 px-4 font-mono text-gray-400">{u.password ? '••••••••' : 'Passcode'}</td>
                   <td className="py-3 px-4">
                     <span className="px-2.5 py-1 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-md text-[10px]">

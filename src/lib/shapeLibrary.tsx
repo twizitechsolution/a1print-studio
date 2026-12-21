@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type ShapeCategory = 'basic' | 'hearts' | 'blobs' | 'retro' | 'nature';
+export type ShapeCategory = 'basic' | 'hearts' | 'blobs' | 'retro' | 'nature' | 'custom';
 
 export interface ShapeDefinition {
   id: string;
@@ -16,6 +16,7 @@ export const SHAPE_CATEGORIES: { id: ShapeCategory; label: string }[] = [
   { id: 'blobs', label: 'Organic & Blobs' },
   { id: 'retro', label: 'Retro & Frames' },
   { id: 'nature', label: 'Flowers & Nature' },
+  { id: 'custom', label: 'My Uploaded SVGs' },
 ];
 
 export const SHAPES_LIBRARY: ShapeDefinition[] = [
@@ -225,7 +226,16 @@ export const SHAPES_LIBRARY: ShapeDefinition[] = [
  */
 export function getShapeById(id?: string): ShapeDefinition | undefined {
   if (!id) return undefined;
-  return SHAPES_LIBRARY.find((s) => s.id === id);
+  const builtIn = SHAPES_LIBRARY.find((s) => s.id === id);
+  if (builtIn) return builtIn;
+  try {
+    const raw = localStorage.getItem('a1print_custom_shapes_v1');
+    if (raw) {
+      const custom: ShapeDefinition[] = JSON.parse(raw);
+      return custom.find((s) => s && s.id === id);
+    }
+  } catch {}
+  return undefined;
 }
 
 export const RECTANGULAR_SHAPE_IDS = new Set([

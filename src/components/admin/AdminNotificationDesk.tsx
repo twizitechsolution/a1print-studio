@@ -16,7 +16,7 @@ export const AdminNotificationDesk: React.FC = () => {
     <div className="space-y-6 font-jost">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-playfair text-xl font-bold text-white flex items-center gap-2">
+          <h3 className="font-playfair text-xl font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
             <Bell className="w-5 h-5 text-emerald-400" /> Notifications & WhatsApp Desk
           </h3>
           <p className="text-xs text-gray-400">Configure automated order confirmation templates for WhatsApp, SMS, and Email.</p>
@@ -24,8 +24,8 @@ export const AdminNotificationDesk: React.FC = () => {
       </div>
 
       {/* WhatsApp Order Notification Template */}
-      <div className="p-5 bg-[#121829] rounded-2xl border border-[#262E4A] space-y-4 shadow-xl">
-        <h4 className="font-bold text-sm text-white flex items-center gap-2">
+      <div className="p-5 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-4 shadow-xl">
+        <h4 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2">
           <MessageSquare className="w-4 h-4 text-emerald-400" /> WhatsApp Order Confirmation Template
         </h4>
         <div className="space-y-3">
@@ -33,7 +33,7 @@ export const AdminNotificationDesk: React.FC = () => {
             rows={3}
             value={whatsappTemplate}
             onChange={(e) => setWhatsappTemplate(e.target.value)}
-            className="w-full bg-[#1A2035] border border-[#262E4A] p-3 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden font-mono"
+            className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 p-3 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-hidden font-mono"
           />
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
@@ -43,7 +43,7 @@ export const AdminNotificationDesk: React.FC = () => {
                 placeholder="Test Phone Number"
                 value={testPhone}
                 onChange={(e) => setTestPhone(e.target.value)}
-                className="bg-[#1A2035] border border-[#262E4A] px-3 py-1.5 rounded-xl text-xs text-white font-mono"
+                className="bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-1.5 rounded-xl text-xs text-white font-mono"
               />
               <button
                 onClick={handleTestWhatsApp}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Order, CartItem, ProcessingHistoryItem } from '../../types';
 import { LiveCustomizedFrameThumbnail } from '../customizer/LiveCustomizedFrameThumbnail';
-import { Download, Loader2, Printer, X, Calendar, Clock, User, Filter, ChevronLeft, ChevronRight, FileText, CheckCircle2, History, Tag, ShieldCheck, Search, Trash2, RotateCcw, ArrowUpDown, Image as ImageIcon } from 'lucide-react';
+import { Download, Loader2, Printer, X, Calendar, Clock, User, Phone, Mail, MapPin, CreditCard, MessageSquare, Pin, Filter, ChevronLeft, ChevronRight, FileText, CheckCircle2, History, Tag, ShieldCheck, Search, Trash2, RotateCcw, ArrowUpDown, Image as ImageIcon } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 
 interface AdminOrderListProps {
@@ -296,9 +296,69 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
     }
 
     try {
-      const targetW = 1200;
-      const targetH = 1760;
-      const borderThickness = 24;
+      // 1. Check if complete high-res composite customized preview exists from customer session
+      const compositeUrl = item.customizedFramePreviewUrl;
+      const hasComposite =
+        Boolean(compositeUrl) &&
+        (compositeUrl!.startsWith('http') || compositeUrl!.startsWith('data:image')) &&
+        !compositeUrl!.includes('[COMPRESSED') &&
+        compositeUrl !== item.product?.thumbnail &&
+        compositeUrl !== item.product?.baseImageUrl;
+
+      // Download original full-resolution composite directly (preserves exact pixels, aspect ratio & print quality!)
+      if (hasComposite) {
+        try {
+          if (compositeUrl!.startsWith('http')) {
+            const resp = await fetch(compositeUrl!);
+            if (resp.ok) {
+              const blob = await resp.blob();
+              const objectUrl = URL.createObjectURL(blob);
+              const ext = blob.type === 'image/jpeg' ? 'jpg' : 'png';
+              const link = document.createElement('a');
+              link.href = objectUrl;
+              link.download = `A1PRINT-${order.id}-PRINT-READY-FRAME.${ext}`;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+              setDownloadingOrderId(null);
+              return;
+            }
+          } else {
+            const link = document.createElement('a');
+            link.href = compositeUrl!;
+            link.download = `A1PRINT-${order.id}-PRINT-READY-FRAME.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setDownloadingOrderId(null);
+            return;
+          }
+        } catch (e) {
+          console.warn('Direct full-res composite download failed, falling back to aspect-safe canvas:', e);
+        }
+      }
+
+      // 2. Fallback: load base image or composite and size canvas to its TRUE aspect ratio (no stretching or black bars!)
+      const fallbackSrc =
+        (hasComposite ? compositeUrl : null) ||
+        (item.product?.baseImageUrl && !item.product.baseImageUrl.includes('[COMPRESSED_FIRESTORE_PREVIEW]') ? item.product.baseImageUrl : null) ||
+        (item.product?.thumbnail && !item.product.thumbnail.includes('[COMPRESSED_FIRESTORE_PREVIEW]') ? item.product.thumbnail : null) ||
+        (item.product?.image && !item.product.image.includes('[COMPRESSED_FIRESTORE_PREVIEW]') ? item.product.image : null) ||
+        'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=80';
+
+      const baseDataUri = await urlToBase64DataUri(fallbackSrc);
+      const baseImg = await loadBase64Image(baseDataUri, 5000);
+
+      let targetW = 1200;
+      let targetH = 1600;
+      if (baseImg && baseImg.width > 0 && baseImg.height > 0) {
+        const scale = baseImg.width < 2400 ? Math.min(3, 2400 / baseImg.width) : 1;
+        targetW = Math.round(baseImg.width * scale);
+        targetH = Math.round(baseImg.height * scale);
+      }
+
+      const borderThickness = hasComposite ? 0 : Math.round(Math.min(targetW, targetH) * 0.015);
 
       const canvas = document.createElement('canvas');
       canvas.width = targetW;
@@ -318,68 +378,23 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
       const innerW = targetW - borderThickness * 2;
       const innerH = targetH - borderThickness * 2;
 
-      // 1. Check if complete high-res composite customized preview exists from customer session
-      const compositeUrl = item.customizedFramePreviewUrl;
-      const hasComposite =
-        Boolean(compositeUrl) &&
-        (compositeUrl!.startsWith('http') || compositeUrl!.startsWith('data:image')) &&
-        !compositeUrl!.includes('[COMPRESSED') &&
-        compositeUrl !== item.product?.thumbnail &&
-        compositeUrl !== item.product?.baseImageUrl;
-
-      let drawnFromComposite = false;
-      if (hasComposite) {
-        try {
-          const compDataUri = await urlToBase64DataUri(compositeUrl!);
-          const compImg = await loadBase64Image(compDataUri, 5000);
-          if (compImg && compImg.width > 200) {
-            ctx.drawImage(compImg, 0, 0, targetW, targetH);
-            drawnFromComposite = true;
-          }
-        } catch (e) {
-          console.warn('Composite preview load fallback:', e);
-        }
+      if (baseImg) {
+        ctx.drawImage(baseImg, innerX, innerY, innerW, innerH);
       }
 
-      if (!drawnFromComposite) {
-        const printSrc =
-          (item.product?.baseImageUrl && !item.product.baseImageUrl.includes('[COMPRESSED_FIRESTORE_PREVIEW]') ? item.product.baseImageUrl : null) ||
-          (item.product?.thumbnail && !item.product.thumbnail.includes('[COMPRESSED_FIRESTORE_PREVIEW]') ? item.product.thumbnail : null) ||
-          (item.product?.image && !item.product.image.includes('[COMPRESSED_FIRESTORE_PREVIEW]') ? item.product.image : null) ||
-          'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=80';
-
-        const baseDataUri = await urlToBase64DataUri(printSrc);
-        const baseImg = await loadBase64Image(baseDataUri, 4000);
-
-        if (baseImg) {
-          const imgRatio = baseImg.width / baseImg.height;
-          const targetRatio = innerW / innerH;
-          let sx = 0, sy = 0, sWidth = baseImg.width, sHeight = baseImg.height;
-
-          if (imgRatio > targetRatio) {
-            sWidth = baseImg.height * targetRatio;
-            sx = (baseImg.width - sWidth) / 2;
-          } else {
-            sHeight = baseImg.width / targetRatio;
-            sy = (baseImg.height - sHeight) / 2;
-          }
-
-          ctx.drawImage(baseImg, sx, sy, sWidth, sHeight, innerX, innerY, innerW, innerH);
-        } else {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(innerX, innerY, innerW, innerH);
-        }
-
+      if (!hasComposite) {
         const photoSlots = item.product?.photoSlots || [];
         const textZones = item.product?.textZones || [];
+        const templateUrls = new Set(
+          [item.product?.thumbnail, item.product?.baseImageUrl, ...(item.product?.images || [])].filter(Boolean)
+        );
 
         for (const slot of photoSlots) {
-          const photoUrl =
+          const candidateUrl =
+            item.customPhotoValues?.[slot.id] ||
             item.customTextValues?.[slot.id] ||
-            (slot.id === 'photo-1' || slot.id === 'babyPhoto' ? item.uploadedPhotoUrl : '') ||
-            (Object.values(item.customTextValues || {}).find(
-              (val) => typeof val === 'string' && (val.startsWith('data:image') || val.startsWith('http://') || val.startsWith('https://'))
-            ) as string || '');
+            (slot.id === 'photo-1' || slot.id === 'babyPhoto' ? item.uploadedPhotoUrl : '');
+          const photoUrl = candidateUrl && !templateUrls.has(candidateUrl) ? candidateUrl : '';
           if (!photoUrl) continue;
 
           const photoDataUri = await urlToBase64DataUri(photoUrl);
@@ -426,16 +441,12 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
           const val = item.customTextValues[zone.id] || zone.defaultValue;
           if (val && typeof val === 'string' && !val.startsWith('data:image')) {
             ctx.fillStyle = zone.color || '#000000';
-            ctx.font = `bold ${zone.fontSize * 1.6}px sans-serif`;
+            ctx.font = `bold ${zone.fontSize * (targetW / 800)}px sans-serif`;
             const textX = innerX + (zone.x / 100) * innerW;
             const textY = innerY + (zone.y / 100) * innerH;
             ctx.fillText(val, textX, textY);
           }
         }
-
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = borderThickness * 2;
-        ctx.strokeRect(0, 0, targetW, targetH);
       }
 
       const highResDataUri = canvas.toDataURL('image/png', 1.0);
@@ -458,31 +469,41 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
     const item = order.items[itemIndex];
     if (!item) return;
 
-    const photos: { name: string; url: string }[] = [];
-    if (item.uploadedPhotoUrl && (item.uploadedPhotoUrl.startsWith('http') || item.uploadedPhotoUrl.startsWith('data:image'))) {
-      photos.push({ name: `${order.id}-item${itemIndex + 1}-main-photo.png`, url: item.uploadedPhotoUrl });
-    }
+    const templateUrls = new Set(
+      [
+        item.product?.thumbnail,
+        item.product?.baseImageUrl,
+        (item.product as any)?.cleanBaseImageUrl,
+        ...(item.product?.images || []),
+      ].filter(Boolean)
+    );
+    const isValidCustomerPhoto = (url: unknown): url is string =>
+      typeof url === 'string' &&
+      (url.startsWith('http') || url.startsWith('data:image')) &&
+      !url.includes('[COMPRESSED') &&
+      !templateUrls.has(url);
 
+    const photos: { name: string; url: string }[] = [];
     if (item.customPhotoValues) {
       Object.entries(item.customPhotoValues).forEach(([key, val]) => {
-        if (typeof val === 'string' && (val.startsWith('http') || val.startsWith('data:image')) && !photos.some(p => p.url === val)) {
+        if (isValidCustomerPhoto(val) && !photos.some((p) => p.url === val)) {
           photos.push({ name: `${order.id}-item${itemIndex + 1}-slot-${key}.png`, url: val });
         }
       });
     }
 
+    if (isValidCustomerPhoto(item.uploadedPhotoUrl) && !photos.some((p) => p.url === item.uploadedPhotoUrl)) {
+      photos.push({ name: `${order.id}-item${itemIndex + 1}-main-photo.png`, url: item.uploadedPhotoUrl });
+    }
+
     Object.entries(item.customTextValues || {}).forEach(([key, val]) => {
-      if (typeof val === 'string' && (val.startsWith('http') || val.startsWith('data:image')) && !photos.some(p => p.url === val)) {
+      if (isValidCustomerPhoto(val) && !photos.some((p) => p.url === val)) {
         photos.push({ name: `${order.id}-item${itemIndex + 1}-${key}.png`, url: val });
       }
     });
 
-    if (item.customizedFramePreviewUrl && (item.customizedFramePreviewUrl.startsWith('http') || item.customizedFramePreviewUrl.startsWith('data:image')) && !photos.some(p => p.url === item.customizedFramePreviewUrl)) {
-      photos.push({ name: `${order.id}-item${itemIndex + 1}-customized-preview.png`, url: item.customizedFramePreviewUrl });
-    }
-
     if (photos.length === 0) {
-      alert('No customer uploaded photos found for this item.');
+      alert('No customer-uploaded raw photos were attached to this item. Use "Download Print File" to download the customized frame.');
       return;
     }
 
@@ -505,23 +526,23 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
     <div className="space-y-6 font-jost text-xs select-none">
       
       {/* Search, Sort, View Mode & Date Range Interactive Filter Toolbar */}
-      <div className="p-4 bg-[#121829] rounded-2xl border border-[#262E4A] shadow-xl space-y-3">
+      <div className="p-4 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl space-y-3">
         
         {/* Top Control Bar: Active vs Recycle Bin Toggle & Live Count */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#262E4A] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3D5E8] dark:border-slate-700/80 pb-3">
           <div className="flex flex-wrap items-center gap-3">
             {/* View Mode Toggle Buttons */}
-            <div className="flex items-center bg-[#1A2035] p-1 rounded-xl border border-[#262E4A]">
+            <div className="flex items-center bg-[#FFF5FA] dark:bg-[#1D173A] p-1 rounded-xl border border-[#F3D5E8] dark:border-slate-700/80">
               <button
                 type="button"
                 onClick={() => {
                   setViewMode('active');
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'active'
-                    ? 'bg-[#3B82F6] text-white shadow-md'
-                    : 'text-gray-400 hover:text-white'
+                    ? 'a1-gradient-btn text-white shadow-sm'
+                    : 'text-[#646D82] dark:text-slate-400 hover:text-[#160E4B] dark:hover:text-white'
                 }`}
               >
                 Active Orders ({orders.filter((o) => o && !o.isDeleted).length})
@@ -567,7 +588,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-9 pr-3 py-2 bg-[#1A2035] border border-[#262E4A] rounded-xl text-xs text-white placeholder-gray-500 font-bold focus:outline-none focus:border-[#3B82F6]"
+                className="w-full pl-9 pr-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-xs text-[#160E4B] dark:text-white placeholder-slate-400 dark:placeholder-gray-500 font-semibold focus:outline-none focus:border-[#F82BA9]"
               />
               {searchQuery && (
                 <button
@@ -588,7 +609,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                   setSortBy(e.target.value as any);
                   setCurrentPage(1);
                 }}
-                className="px-3 py-2 bg-[#1A2035] border border-purple-500/40 rounded-xl text-xs font-extrabold text-purple-300 focus:outline-none cursor-pointer"
+                className="px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-purple-500/40 rounded-xl text-xs font-bold text-[#160E4B] dark:text-purple-200 focus:outline-none cursor-pointer"
               >
                 <option value="newest">🕒 Newest First</option>
                 <option value="oldest">⏳ Oldest First</option>
@@ -615,7 +636,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                   setEndDate('');
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 bg-[#1A2035] border border-[#262E4A] rounded-xl text-white font-bold cursor-pointer focus:outline-hidden focus:border-[#3B82F6]"
+                className="w-full px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-bold cursor-pointer focus:outline-hidden focus:border-[#3B82F6]"
               />
             </div>
 
@@ -631,7 +652,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                   setSpecificDate('');
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 bg-[#1A2035] border border-[#262E4A] rounded-xl text-white font-bold cursor-pointer focus:outline-hidden focus:border-[#3B82F6]"
+                className="w-full px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-bold cursor-pointer focus:outline-hidden focus:border-[#3B82F6]"
               />
             </div>
 
@@ -647,7 +668,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                   setSpecificDate('');
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 bg-[#1A2035] border border-[#262E4A] rounded-xl text-white font-bold cursor-pointer focus:outline-hidden focus:border-[#3B82F6]"
+                className="w-full px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-bold cursor-pointer focus:outline-hidden focus:border-[#3B82F6]"
               />
             </div>
           </div>
@@ -656,9 +677,9 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
 
       {/* Batch Selection Action Bar for Courier Logistics Export */}
       {filteredOrders.length > 0 && (
-        <div className="p-3 bg-purple-950/30 dark:bg-purple-950/40 border border-purple-800/40 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-sans">
+        <div className="p-3 bg-[#FEEDF7] dark:bg-purple-950/40 border border-pink-200 dark:border-purple-800/40 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-sans">
           <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 cursor-pointer font-bold text-xs text-purple-200">
+            <label className="flex items-center gap-2 cursor-pointer font-bold text-xs text-[#160E4B] dark:text-purple-200">
               <input
                 type="checkbox"
                 checked={paginatedOrders.length > 0 && paginatedOrders.every((o) => selectedOrderIds.has(o.id))}
@@ -712,7 +733,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
       )}
 
       {filteredOrders.length === 0 ? (
-        <div className="p-8 bg-[#121829] rounded-2xl border border-[#262E4A] text-center space-y-2">
+        <div className="p-8 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 text-center space-y-2">
           <p className="text-gray-400 font-bold text-sm">No customer orders match the selected date filter.</p>
         </div>
       ) : (
@@ -787,7 +808,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                       <span>{formattedDate}</span>
                     </span>
                     
-                    {/* 7-Stage Order Status Selector */}
+                    {/* Order Status Selector */}
                     <select
                       value={order.orderStatus || 'New'}
                       onChange={(e) =>
@@ -798,42 +819,45 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                           currentAdminUser?.roleName
                         )
                       }
-                      className={`px-3 py-1 rounded-full text-xs font-bold border cursor-pointer ${
+                      className={`h-8 pl-3 pr-7 rounded-lg text-xs font-semibold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F82BA9]/25 transition-all ${
                         statusColors[order.orderStatus || 'New'] || statusColors.New
                       }`}
                     >
-                      <option value="New" className="bg-[#121829] text-blue-400">Status: New</option>
-                      <option value="Design" className="bg-[#121829] text-purple-400">Status: Design</option>
-                      <option value="Printing" className="bg-[#121829] text-amber-400">Status: Printing</option>
-                      <option value="QC" className="bg-[#121829] text-cyan-400">Status: QC Inspection</option>
-                      <option value="Packing" className="bg-[#121829] text-indigo-400">Status: Packing</option>
-                      <option value="Shipped" className="bg-[#121829] text-sky-400">Status: Shipped</option>
-                      <option value="Delivered" className="bg-[#121829] text-emerald-400">Status: Delivered</option>
-                      <option value="Cancelled" className="bg-[#121829] text-rose-400">Status: Cancelled</option>
+                      <option value="New" className="bg-white dark:bg-[#15112B] text-[#160E4B] dark:text-blue-400">Status: New</option>
+                      <option value="Design" className="bg-white dark:bg-[#15112B] text-[#160E4B] dark:text-purple-400">Status: Design</option>
+                      <option value="Printing" className="bg-white dark:bg-[#15112B] text-[#160E4B] dark:text-amber-400">Status: Printing</option>
+                      <option value="QC" className="bg-white dark:bg-[#15112B] text-[#160E4B] dark:text-cyan-400">Status: QC Inspection</option>
+                      <option value="Packing" className="bg-white dark:bg-[#15112B] text-[#160E4B] dark:text-indigo-400">Status: Packing</option>
+                      <option value="Shipped" className="bg-white dark:bg-[#15112B] text-[#160E4B] dark:text-sky-400">Status: Shipped</option>
+                      <option value="Delivered" className="bg-white dark:bg-[#15112B] text-[#160E4B] dark:text-emerald-400">Status: Delivered</option>
+                      <option value="Cancelled" className="bg-white dark:bg-[#15112B] text-[#160E4B] dark:text-rose-400">Status: Cancelled</option>
                     </select>
 
-
-                    {/* Employee Profile Processing Badge */}
+                    {/* Employee Profile Processing Badge (Matches A1 Print UI) */}
                     {order.processedBy && (
-                      <div className="px-3 py-1 bg-[#1F293D] rounded-full border border-blue-500/30 flex items-center gap-2">
-                        <div className="w-4 h-4 rounded-full bg-[#3B82F6] text-white flex items-center justify-center font-extrabold text-[9px]">
-                          {(order.processedBy.employeeName || 'E')[0]}
+                      <div className="h-8 px-3 bg-[#FFF5FA] dark:bg-slate-800 rounded-lg border border-[#F3D5E8] dark:border-slate-700 inline-flex items-center gap-2">
+                        <div className="w-5 h-5 rounded-full a1-gradient-btn text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+                          {(order.processedBy.employeeName || 'A')[0]}
                         </div>
-                        <span className="text-gray-200 text-[11px] font-bold">
-                          Processed by: <strong className="text-blue-400">{order.processedBy.employeeName}</strong>
+                        <span className="text-[#54595F] dark:text-slate-300 text-[11px] font-medium whitespace-nowrap">
+                          Handled by:{' '}
+                          <strong className="text-[#160E4B] dark:text-white font-semibold">
+                            {order.processedBy.employeeName}
+                          </strong>
                         </span>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <a
-                      href={`https://wa.me/91${order.customer?.phone || ''}?text=Hello%20${encodeURIComponent(order.customer?.fullName || 'Customer')},%20your%20A1print%20order%20${order.id}%20status%20is%20now%20${encodeURIComponent(order.orderStatus || 'New')}`}
+                      href={`https://wa.me/91${order.customer?.phone || ''}?text=Hello%20${encodeURIComponent(order.customer?.fullName || 'Customer')},%20your%20A1%20Print%20order%20${order.id}%20status%20is%20now%20${encodeURIComponent(order.orderStatus || 'New')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      className="h-8 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
-                      💬 WhatsApp Update
+                      <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                      <span>WhatsApp Update</span>
                     </a>
 
                     {viewMode === 'active' ? (
@@ -884,8 +908,8 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                   
                   {/* Left Column (50%): Write / Edit Admin Remark Input Form */}
                   <div className="space-y-2">
-                    <span className="text-[11px] font-bold dark:text-zinc-300 text-slate-700 flex items-center gap-1.5">
-                      ✏️ Write Admin Remark / Customer Note:
+                    <span className="text-[11px] font-bold dark:text-zinc-300 text-[#160E4B] flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5 text-[#F82BA9]" /> Order Note / Customer Remark
                     </span>
                     <div className="flex items-center gap-2">
                       <input
@@ -925,8 +949,8 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                   {/* Right Column (50%): Active Saved Remark Display Card */}
                   <div className="space-y-1.5 border-t md:border-t-0 md:border-l dark:border-zinc-800 border-slate-200 pt-2 md:pt-0 md:pl-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
-                        📌 Current Active Saved Remark:
+                      <span className="text-[11px] font-bold text-[#3C187B] dark:text-purple-400 flex items-center gap-1.5">
+                        <Pin className="w-3.5 h-3.5 text-[#F82BA9]" /> Saved Remark
                       </span>
                       {order.adminRemarkTimestamp && (
                         <span className="text-[10px] text-zinc-500 font-mono">
@@ -950,12 +974,47 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                 {/* Order Details Body Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
                   
-                  {/* Customer Info (4 Cols) */}
-                  <div className="lg:col-span-4 space-y-1">
-                    <h4 className="font-bold dark:text-zinc-100 text-slate-900 text-sm">{order.customer?.fullName || 'Valued Customer'}</h4>
-                    <p className="dark:text-zinc-400 text-slate-600 text-xs">📞 {order.customer?.phone || 'N/A'}</p>
-                    <p className="dark:text-zinc-400 text-slate-600 text-xs line-clamp-2">📍 {order.customer?.address || 'N/A'}, {order.customer?.city || 'N/A'}, {order.customer?.state || 'N/A'} - {order.customer?.pincode || ''}</p>
-                    <span className="text-emerald-500 font-bold block pt-1 text-xs font-mono">Paid via {order.paymentMethod || 'PhonePe'} • ₹{order.total || order.subtotal || 0}</span>
+                  {/* Customer Address Card (Professional Invoice Style) */}
+                  <div className="lg:col-span-4 p-4 rounded-xl bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#F3D5E8] dark:border-slate-700/80 pb-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#3C187B] dark:text-purple-300">
+                        Customer Address
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 whitespace-nowrap">
+                        <CreditCard className="w-3 h-3" />
+                        {order.paymentMethod || 'COD'} • ₹{order.total || order.subtotal || 0}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 text-xs">
+                      <p className="font-bold text-[#160E4B] dark:text-white flex items-center gap-2">
+                        <User className="w-3.5 h-3.5 text-[#F82BA9] shrink-0" />
+                        <span>{order.customer?.fullName || 'Customer'}</span>
+                      </p>
+
+                      <p className="text-[#54595F] dark:text-slate-300 flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 text-[#F82BA9] shrink-0" />
+                        <a href={`tel:${order.customer?.phone || ''}`} className="hover:text-[#F82BA9] font-medium tabular-nums">
+                          {order.customer?.phone || 'N/A'}
+                        </a>
+                      </p>
+
+                      {order.customer?.email && (
+                        <p className="text-[#54595F] dark:text-slate-300 flex items-center gap-2 min-w-0">
+                          <Mail className="w-3.5 h-3.5 text-[#F82BA9] shrink-0" />
+                          <a href={`mailto:${order.customer.email}`} className="hover:text-[#F82BA9] truncate">
+                            {order.customer.email}
+                          </a>
+                        </p>
+                      )}
+
+                      <p className="text-[#54595F] dark:text-slate-300 flex items-start gap-2 pt-0.5 leading-relaxed">
+                        <MapPin className="w-3.5 h-3.5 text-[#F82BA9] shrink-0 mt-0.5" />
+                        <span>
+                          {order.customer?.address || 'N/A'}, {order.customer?.city || 'N/A'}, {order.customer?.state || 'N/A'} - {order.customer?.pincode || ''}
+                        </span>
+                      </p>
+                    </div>
                   </div>
 
                   {/* Order Items & Live Frame Thumbnail (8 Cols) */}
@@ -1052,23 +1111,23 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
 
       {/* 10-Item Pagination Controls Footer */}
       {totalPages > 1 && (
-        <div className="p-4 bg-[#121829] rounded-2xl border border-[#262E4A] flex items-center justify-between gap-4 font-bold text-xs text-gray-300">
+        <div className="p-4 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 flex items-center justify-between gap-4 font-bold text-xs text-[#54595F] dark:text-gray-300">
           <button
             disabled={currentPage === 1}
             onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-            className="px-4 py-2 bg-[#1A2035] hover:bg-[#262E4A] rounded-xl border border-[#262E4A] transition-all flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            className="px-4 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] hover:bg-[#262E4A] rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 transition-all flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" /> Previous
           </button>
 
           <span className="text-gray-400">
-            Page <strong className="text-white">{currentPage}</strong> of <strong className="text-white">{totalPages}</strong>
+            Page <strong className="text-[#160E4B] dark:text-white">{currentPage}</strong> of <strong className="text-[#160E4B] dark:text-white">{totalPages}</strong>
           </span>
 
           <button
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-            className="px-4 py-2 bg-[#1A2035] hover:bg-[#262E4A] rounded-xl border border-[#262E4A] transition-all flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            className="px-4 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] hover:bg-[#262E4A] rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 transition-all flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
             Next <ChevronRight className="w-4 h-4" />
           </button>
@@ -1112,35 +1171,35 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
       {/* Product Processing & Employee Audit Trail Log Modal */}
       {selectedAuditOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs font-jost animate-fadeIn select-none">
-          <div className="relative bg-[#121829] text-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-[#262E4A] space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="relative bg-white dark:bg-[#15112B] text-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-4 max-h-[90vh] overflow-y-auto">
             
-            <div className="flex items-center justify-between border-b border-[#262E4A] pb-3">
+            <div className="flex items-center justify-between border-b border-[#F3D5E8] dark:border-slate-700/80 pb-3">
               <div className="flex items-center gap-2">
                 <History className="w-5 h-5 text-[#F82BA9]" />
-                <h3 className="font-extrabold text-base text-white">Product Processing & Audit Log</h3>
+                <h3 className="font-extrabold text-base text-[#160E4B] dark:text-white">Order History</h3>
               </div>
               <button
                 onClick={() => setSelectedAuditOrder(null)}
-                className="p-1.5 text-gray-400 hover:text-white rounded-full bg-[#1A2035]"
+                className="p-1.5 text-gray-400 hover:text-white rounded-full bg-[#FFF5FA] dark:bg-[#1D173A]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Order & Employee Header Info */}
-            <div className="p-4 bg-[#1A2035] rounded-2xl border border-[#262E4A] space-y-2">
+            <div className="p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-gray-400">Order ID: <strong className="text-white font-mono">{selectedAuditOrder.id}</strong></span>
+                <span className="text-gray-400">Order ID: <strong className="text-[#160E4B] dark:text-white font-mono">{selectedAuditOrder.id}</strong></span>
                 <span className="text-emerald-400">Total: ₹{selectedAuditOrder.total || selectedAuditOrder.subtotal}</span>
               </div>
 
               {selectedAuditOrder.processedBy && (
-                <div className="flex items-center gap-2 pt-2 border-t border-[#262E4A] text-xs">
+                <div className="flex items-center gap-2 pt-2 border-t border-[#F3D5E8] dark:border-slate-700/80 text-xs">
                   <div className="w-6 h-6 rounded-full bg-[#3B82F6] text-white flex items-center justify-center font-extrabold text-xs">
                     {(selectedAuditOrder.processedBy.employeeName || 'E')[0]}
                   </div>
                   <div>
-                    <span className="font-bold text-gray-200 block">Assigned Employee: <strong className="text-blue-400">{selectedAuditOrder.processedBy.employeeName}</strong> ({selectedAuditOrder.processedBy.employeeRole})</span>
+                    <span className="font-bold text-[#160E4B] dark:text-gray-200 block">Assigned Employee: <strong className="text-blue-400">{selectedAuditOrder.processedBy.employeeName}</strong> ({selectedAuditOrder.processedBy.employeeRole})</span>
                     <span className="text-[10px] text-gray-400">Last Action Timestamp: {new Date(selectedAuditOrder.processedBy.timestamp).toLocaleString('en-IN')}</span>
                   </div>
                 </div>
@@ -1151,14 +1210,14 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
             <div className="space-y-3">
               <h4 className="font-extrabold text-xs text-gray-400 uppercase tracking-wider">Product Customization Specs</h4>
               {selectedAuditOrder.items.map((it, idx) => (
-                <div key={idx} className="p-3.5 bg-[#1A2035] rounded-2xl border border-[#262E4A] flex items-center gap-3">
+                <div key={idx} className="p-3.5 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 flex items-center gap-3">
                   <div className="w-12 h-16 shrink-0">
                     <LiveCustomizedFrameThumbnail item={it} fontScale={0.2} />
                   </div>
                   <div className="space-y-1 text-xs">
-                    <h5 className="font-bold text-white">{it.product?.title}</h5>
+                    <h5 className="font-bold text-[#160E4B] dark:text-white">{it.product?.title}</h5>
                     <span className="text-[#3B82F6] font-bold block text-[11px]">{it.selectedSize?.name}</span>
-                    <div className="text-[11px] text-gray-300 font-mono">
+                    <div className="text-[11px] text-[#54595F] dark:text-gray-300 font-mono">
                       {Object.entries(it.customTextValues || {})
                         .filter(([k, v]) => !k.startsWith('photo') && typeof v === 'string' && !v.startsWith('data:image'))
                         .map(([k, v]) => `${k}:${v}`)
@@ -1176,7 +1235,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
               {selectedAuditOrder.processingHistory && selectedAuditOrder.processingHistory.length > 0 ? (
                 <div className="space-y-2 max-h-48 overflow-y-auto scrollbar-thin">
                   {selectedAuditOrder.processingHistory.map((h, i) => (
-                    <div key={i} className="p-3 bg-[#1A2035] rounded-xl border border-[#262E4A] flex items-start gap-2.5 text-xs">
+                    <div key={i} className="p-3 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 flex items-start gap-2.5 text-xs">
                       <div className="w-5 h-5 rounded-full bg-pink-500/20 text-[#F82BA9] flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                         ✓
                       </div>
@@ -1191,7 +1250,7 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-gray-500 italic p-3 bg-[#1A2035] rounded-xl">No manual employee actions recorded yet.</p>
+                <p className="text-xs text-gray-500 italic p-3 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl">No manual employee actions recorded yet.</p>
               )}
             </div>
 
