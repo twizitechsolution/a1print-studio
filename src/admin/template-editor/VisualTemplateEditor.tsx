@@ -17,6 +17,7 @@ import {
   clamp,
 } from '../template-studio/utils/canvasTransformMath';
 import { renderFrameComposite } from '../../lib/renderFrameComposite';
+import { invalidateProductFrameCache } from '../../components/catalog/ProductFrameDisplay';
 import { firebaseCloudDb, uploadProductImage, base64ToBlob, uploadCategoryImage } from '../../config/firebase';
 import { Product } from '../../types';
 import { useCartStore } from '../../store/useCartStore';
@@ -1601,9 +1602,33 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
       // 2. Also save to frame_templates for complete backwards-compatibility
       await firebaseCloudDb.setDocument('frame_templates', templateToSave.id, templateToSave);
 
+      // 2.5 Generate full composite preview thumbnail (base artwork + sample photos + default text)
+      // so storefront cards and category previews immediately show the filled Visual Editor design.
+      let compositePreviewUrl = '';
+      try {
+        const previewCanvas = await renderFrameComposite(templateToSave, {}, {}, 800);
+        const previewDataUrl = previewCanvas.toDataURL('image/jpeg', 0.88);
+        if (previewDataUrl && previewDataUrl.startsWith('data:image')) {
+          try {
+            const blob = base64ToBlob(previewDataUrl);
+            const uploadedPreview = await uploadProductImage(
+              targetProductId,
+              blob,
+              `composite_preview-${Date.now()}.jpg`
+            );
+            if (uploadedPreview) compositePreviewUrl = uploadedPreview;
+          } catch (previewUploadErr) {
+            console.warn('Could not upload composite preview to Cloudinary:', previewUploadErr);
+          }
+        }
+      } catch (compErr) {
+        console.warn('Could not generate composite preview thumbnail on save:', compErr);
+      }
+
       // 3. Sync or create product in store catalog & products collection
       const existingProd = products.find((p) => p.id === targetProductId);
       const primaryImage = samplePreview || cleanBase || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=80';
+      const cardThumbnail = compositePreviewUrl || primaryImage;
       const basePrice = Number(templateToSave.basePrice) || 699;
       const originalPrice = Number(templateToSave.originalPrice) || 999;
       const discountPct = originalPrice > basePrice ? Math.round(((originalPrice - basePrice) / originalPrice) * 100) : 30;
@@ -1622,7 +1647,7 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
         categoryLabel: categoryLabel,
         rating: existingProd?.rating || 4.9,
         reviewsCount: existingProd?.reviewsCount || 128,
-        thumbnail: primaryImage,
+        thumbnail: cardThumbnail,
         baseImageUrl: primaryImage,
         cleanBaseImageUrl: cleanBase,
         artworkLayers: sanitizedArtworkLayers,
@@ -1673,6 +1698,8 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
       } else {
         await addProduct(fullProduct);
       }
+
+      invalidateProductFrameCache(targetProductId, templateToSave.id);
 
       setTemplate(templateToSave);
       setHistory([templateToSave]);

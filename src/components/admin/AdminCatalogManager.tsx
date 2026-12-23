@@ -7,6 +7,7 @@ import { AdminCategoryManager } from './AdminCategoryManager';
 import { AdminRecycleBinModal } from './AdminRecycleBinModal';
 import { AdminStockAuditModal } from './AdminStockAuditModal';
 import { NoProductsFound } from '../common/NoProductsFound';
+import { ProductFrameDisplay } from '../catalog/ProductFrameDisplay';
 
 interface AdminCatalogManagerProps {
   onOpenTemplateEditor?: (product: Product) => void;
@@ -270,13 +271,9 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                   <tr key={product.id} className="dark:hover:bg-zinc-900/60 hover:bg-slate-50 transition-colors dark:text-zinc-200 text-slate-800">
                     <td className="p-3.5">
                       <div className="w-10 h-14 rounded-md overflow-hidden border dark:border-zinc-800 border-slate-200 bg-slate-100 shrink-0">
-                        <img
-                          src={posterSrc}
-                          alt={product.title}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=80';
-                          }}
+                        <ProductFrameDisplay
+                          product={product}
+                          className="!border-0 !shadow-none !rounded-md w-full h-full"
                         />
                       </div>
                     </td>
