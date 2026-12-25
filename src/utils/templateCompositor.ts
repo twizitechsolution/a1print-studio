@@ -543,5 +543,5 @@ export async function renderTemplateComposite({
     ctx.restore();
   }
 
-  return canvas.toDataURL('image/png', 0.95);
+  return canvas.toDataURL('image/png', 1.0);
 }

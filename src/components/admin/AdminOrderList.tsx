@@ -509,6 +509,28 @@ export const AdminOrderList: React.FC<AdminOrderListProps> = ({
 
     for (const p of photos) {
       try {
+        if (p.url.startsWith('http://') || p.url.startsWith('https://')) {
+          // Download original full-resolution file directly without canvas re-encoding or compression!
+          const resp = await fetch(p.url);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            const ext =
+              blob.type === 'image/jpeg'
+                ? 'jpg'
+                : blob.type === 'image/webp'
+                ? 'webp'
+                : 'png';
+            const objectUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = p.name.replace(/\.(png|jpg|jpeg|webp)$/i, `.${ext}`);
+            link.href = objectUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+            continue;
+          }
+        }
         const dataUri = await urlToBase64DataUri(p.url);
         const link = document.createElement('a');
         link.download = p.name;

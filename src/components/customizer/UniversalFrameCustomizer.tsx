@@ -219,6 +219,15 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
   // Active Angle Image state for multi-angle photo gallery switching (declared before liveCanvasRef effect!)
   const [activeAngleImage, setActiveAngleImage] = useState<string | null>(null);
 
+  // Track exact rendered canvas aspect ratio so frame border fits image edge-to-edge with ZERO white gaps
+  const [liveCanvasAspect, setLiveCanvasAspect] = useState<number>(() => {
+    if (template.documentDimensions?.width && template.documentDimensions?.height) {
+      return template.documentDimensions.width / template.documentDimensions.height;
+    }
+    const orient = (template.product as any)?.orientation || (template as any).orientation;
+    return orient === 'landscape' ? 4 / 3 : 4 / 5;
+  });
+
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
@@ -227,12 +236,19 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
           canvas: liveCanvasRef.current,
           template,
           customerInputs: { photoValues, textValues },
-          targetWidth: 800,
-          targetHeight: 1000,
+          targetWidth: 1000,
+          targetHeight: 1250,
           drawFrameBorder: false,
-        }).catch((err) => {
-          if (active) console.warn('Live canvas render error:', err);
-        });
+        })
+          .then(() => {
+            if (active && liveCanvasRef.current && liveCanvasRef.current.width > 0 && liveCanvasRef.current.height > 0) {
+              const nextAspect = liveCanvasRef.current.width / liveCanvasRef.current.height;
+              setLiveCanvasAspect((prev) => (Math.abs(prev - nextAspect) > 0.005 ? nextAspect : prev));
+            }
+          })
+          .catch((err) => {
+            if (active) console.warn('Live canvas render error:', err);
+          });
       }
     }, 100);
 
@@ -541,7 +557,9 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
     setValidationError(null);
     setIsExportingCanvas(true);
     try {
-      const compiled = await generateHighResPrintFile(template, photoValues, textValues, 2400, 3520);
+      const exportW = selectedSize === 'A3' ? 3600 : 2400;
+      const exportH = selectedSize === 'A3' ? 5400 : 3600;
+      const compiled = await generateHighResPrintFile(template, photoValues, textValues, exportW, exportH);
       setIsExportingCanvas(false);
       onProceedToCheckout(photoValues, textValues, selectedSize, compiled || template.cleanBaseImageUrl || template.baseImageUrl);
     } catch (err) {
@@ -624,17 +642,17 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
             <div
               onMouseMove={handlePreviewMouseMove}
               onMouseLeave={handlePreviewMouseLeave}
-              className="relative w-full rounded-xs border-[12px] sm:border-[16px] border-black shadow-[0_25px_60px_rgba(0,0,0,0.6)] bg-white overflow-hidden font-serif select-none transition-all max-w-[380px] cursor-zoom-in"
+              className={`relative rounded-xs border-[12px] sm:border-[16px] border-black shadow-[0_25px_60px_rgba(0,0,0,0.6)] bg-white overflow-hidden font-serif select-none transition-all cursor-zoom-in ${
+                liveCanvasAspect > 1.08 ? 'w-full max-w-[460px]' : 'h-full max-h-full w-auto max-w-full'
+              }`}
               style={{
-                aspectRatio: template.documentDimensions?.width && template.documentDimensions?.height
-                  ? `${template.documentDimensions.width} / ${template.documentDimensions.height}`
-                  : ((template.product as any)?.orientation || (template as any).orientation) === 'landscape' ? '4 / 3' : '4 / 5',
+                aspectRatio: `${liveCanvasAspect}`,
               }}
             >
               <canvas
                 id="live-frame-canvas"
                 ref={liveCanvasRef}
-                className="w-full h-full block object-contain transition-transform duration-150 ease-out"
+                className="w-full h-full block object-cover transition-transform duration-150 ease-out"
                 style={{
                   transform: zoomState.active ? 'scale(2.15)' : 'scale(1)',
                   transformOrigin: `${zoomState.x}% ${zoomState.y}%`,
@@ -842,19 +860,62 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
                   const isEditable = vis.userEditable;
                   const isRequired = slot.required || vis.required;
                   const isMissing = missingSlotIds.has(slot.id);
+                  const uploadedUrl = photoValues[slot.id];
+                  const thumbUrl = uploadedUrl || slot.defaultPhotoUrl || '';
 
                   return (
                     <div
                       key={slot.id}
-                      className={`p-3 bg-white rounded-xl border ${
-                        isMissing ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20' : 'border-purple-100'
-                      } flex items-center justify-between gap-3 shadow-2xs transition-all sm:col-span-1`}
+                      className={`p-2.5 bg-white rounded-xl border ${
+                        isMissing
+                          ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
+                          : uploadedUrl
+                          ? 'border-emerald-300 bg-emerald-50/20'
+                          : 'border-purple-100'
+                      } flex items-center justify-between gap-2.5 shadow-2xs transition-all sm:col-span-1`}
                     >
-                      <div className="space-y-0.5 min-w-0 pr-2">
-                        <span className="text-xs font-bold text-gray-900 block truncate">
-                          {displayLabel}
-                          {isRequired && <span className="text-rose-500 font-extrabold ml-0.5">*</span>}
-                        </span>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {thumbUrl ? (
+                          <div className={`relative w-11 h-11 rounded-lg overflow-hidden shrink-0 border ${uploadedUrl ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-purple-200'} bg-slate-100`}>
+                            <img
+                              src={thumbUrl}
+                              alt={displayLabel}
+                              className="w-full h-full object-cover"
+                            />
+                            {uploadedUrl && (
+                              <span
+                                title="Your uploaded photo"
+                                className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs text-[8px] font-bold"
+                              >
+                                ✓
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="w-11 h-11 rounded-lg shrink-0 border border-dashed border-purple-200 bg-purple-50/60 flex items-center justify-center text-purple-300">
+                            <ImageIcon className="w-4 h-4" />
+                          </div>
+                        )}
+
+                        <div className="space-y-0.5 min-w-0">
+                          <span className="text-xs font-bold text-gray-900 block truncate">
+                            {displayLabel}
+                            {isRequired && <span className="text-rose-500 font-extrabold ml-0.5">*</span>}
+                          </span>
+                          {uploadedUrl ? (
+                            <span className="text-[10px] font-bold text-emerald-600 block">
+                              Uploaded (High Quality)
+                            </span>
+                          ) : slot.defaultPhotoUrl ? (
+                            <span className="text-[10px] font-medium text-slate-400 block">
+                              Sample photo
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-medium text-slate-400 block">
+                              No photo yet
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
@@ -864,7 +925,7 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
                             onClick={() => handleOpenCropModal(slot.id)}
                             className="px-3 py-1.5 bg-[#F82BA9] hover:bg-[#D61B90] text-white text-[11px] font-extrabold rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer shrink-0"
                           >
-                            <ImageIcon className="w-3.5 h-3.5" /> {(photoValues[slot.id] || slot.defaultPhotoUrl) ? 'Change' : 'Upload'}
+                            <ImageIcon className="w-3.5 h-3.5" /> {thumbUrl ? 'Change' : 'Upload'}
                           </button>
                         ) : (
                           <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-lg">

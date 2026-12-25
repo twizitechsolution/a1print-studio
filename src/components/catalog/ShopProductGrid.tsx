@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Product } from '../../types';
 import { useCartStore, DEFAULT_CATEGORIES } from '../../store/useCartStore';
-import { ProductCard } from './ProductCard';
+import { ProductCard, getProductOrientation } from './ProductCard';
 import { NoProductsFound } from '../common/NoProductsFound';
 import { ChevronDown, Filter, Layers, X, Sparkles } from 'lucide-react';
 
@@ -185,8 +185,8 @@ export const ShopProductGrid: React.FC<ShopProductGridProps> = ({
           </div>
         </aside>
 
-        {/* Right Product Grid */}
-        <div className="md:col-span-8 lg:col-span-9 space-y-5">
+        {/* Right Product Grid — neatly separates Portrait (4/row) & Landscape (3/row) frames */}
+        <div className="md:col-span-8 lg:col-span-9 space-y-8">
           <div className="flex items-center justify-between">
             <p className="text-sm text-[#54595F] font-medium">
               Showing{' '}
@@ -203,15 +203,67 @@ export const ShopProductGrid: React.FC<ShopProductGridProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {filteredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onSelectProduct={onSelectProduct}
-              />
-            ))}
-          </div>
+          {(() => {
+            const portraitProducts = filteredProducts.filter((p) => getProductOrientation(p) === 'portrait');
+            const landscapeProducts = filteredProducts.filter((p) => getProductOrientation(p) === 'landscape');
+            const hasBoth = portraitProducts.length > 0 && landscapeProducts.length > 0;
+
+            return (
+              <div className="space-y-8">
+                {portraitProducts.length > 0 && (
+                  <div className="space-y-4">
+                    {hasBoth && (
+                      <div className="flex items-center gap-2 border-b border-pink-100 pb-2">
+                        <span className="w-2 h-2 rounded-full bg-[#F82BA9]" />
+                        <h4 className="font-playfair font-bold text-lg text-[#160E4B]">
+                          Portrait Frames
+                        </h4>
+                        <span className="text-xs font-semibold text-[#3C187B]/60">
+                          ({portraitProducts.length})
+                        </span>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                      {portraitProducts.map((product) => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          orientationHint="portrait"
+                          onSelectProduct={onSelectProduct}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {landscapeProducts.length > 0 && (
+                  <div className="space-y-4">
+                    {hasBoth && (
+                      <div className="flex items-center gap-2 border-b border-pink-100 pb-2">
+                        <span className="w-2 h-2 rounded-full bg-[#3C187B]" />
+                        <h4 className="font-playfair font-bold text-lg text-[#160E4B]">
+                          Landscape Frames
+                        </h4>
+                        <span className="text-xs font-semibold text-[#3C187B]/60">
+                          ({landscapeProducts.length})
+                        </span>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                      {landscapeProducts.map((product) => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          orientationHint="landscape"
+                          onSelectProduct={onSelectProduct}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {filteredProducts.length === 0 && <NoProductsFound />}
         </div>

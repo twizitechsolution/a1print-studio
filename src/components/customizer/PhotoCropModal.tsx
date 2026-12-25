@@ -90,18 +90,9 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({
       const boxW = box?.width || 300;
       const boxH = box?.height || (boxW / effectiveRatio);
 
-      const targetW = 800;
-      const targetH = Math.max(100, Math.round(800 / effectiveRatio));
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return onCropAndSubmit(imageSrc);
-
-      ctx.clearRect(0, 0, targetW, targetH);
-
-      const canvasScale = targetW / boxW;
-      const imgRatio = (img.naturalWidth || 800) / (img.naturalHeight || 800);
+      const imgNaturalW = img.naturalWidth || 2400;
+      const imgNaturalH = img.naturalHeight || 2400;
+      const imgRatio = imgNaturalW / imgNaturalH;
       const boxRatio = boxW / boxH;
 
       let baseW = boxW;
@@ -114,6 +105,23 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({
         baseH = boxW / imgRatio;
       }
 
+      // Preserve original uploaded print resolution (up to 3200px wide for crisp 300 DPI printing)
+      const naturalCropW = imgNaturalW * (boxW / (baseW * Math.max(0.5, scale)));
+      const targetW = Math.round(Math.min(3200, Math.max(1200, Math.min(naturalCropW, imgNaturalW))));
+      const targetH = Math.max(200, Math.round(targetW / effectiveRatio));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return onCropAndSubmit(imageSrc);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, targetW, targetH);
+
+      const canvasScale = targetW / boxW;
+
       const renderedW = baseW * scale;
       const renderedH = baseH * scale;
       const renderedX = (boxW - renderedW) / 2 + position.x;
@@ -125,7 +133,7 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({
       const drawH = renderedH * canvasScale;
 
       ctx.drawImage(img, drawX, drawY, drawW, drawH);
-      const croppedResult = canvas.toDataURL('image/jpeg', 0.92);
+      const croppedResult = canvas.toDataURL('image/jpeg', 0.98);
       onCropAndSubmit(croppedResult);
     };
     img.onerror = () => onCropAndSubmit(imageSrc);

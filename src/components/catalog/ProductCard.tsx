@@ -6,9 +6,28 @@ import { ProductFrameDisplay } from './ProductFrameDisplay';
 interface ProductCardProps {
   product: Product;
   onSelectProduct: (product: Product) => void;
+  orientationHint?: 'portrait' | 'landscape';
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelectProduct }) => {
+export const getProductOrientation = (product: Product): 'portrait' | 'landscape' => {
+  const explicit = (product as any)?.orientation;
+  if (explicit === 'landscape') return 'landscape';
+  if (explicit === 'portrait') return 'portrait';
+  const dims =
+    (product as any)?.documentDimensions ||
+    (product as any)?.frameTemplate?.documentDimensions ||
+    (product as any)?.templateConfig?.documentDimensions;
+  if (dims && dims.width && dims.height) {
+    return dims.width / dims.height > 1.08 ? 'landscape' : 'portrait';
+  }
+  const t = (product.title || '').toLowerCase();
+  if (t.includes('booklet') || t.includes('landscape') || t.includes('wide')) {
+    return 'landscape';
+  }
+  return 'portrait';
+};
+
+export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelectProduct, orientationHint }) => {
   const defaultSize =
     product.sizes && product.sizes.length > 0
       ? product.sizes[0]
@@ -23,40 +42,45 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelectProdu
     defaultSize?.discountPercentage ||
     (originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
 
+  const isLandscape = (orientationHint || getProductOrientation(product)) === 'landscape';
+
   return (
     <article
       onClick={() => onSelectProduct(product)}
       className="group bg-white rounded-2xl border border-pink-100/90 shadow-[0_4px_18px_rgba(22,14,75,0.06)] hover:shadow-[0_18px_36px_rgba(248,43,169,0.18)] hover:border-[#F82BA9]/60 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer font-jost"
     >
-      {/* Image Container */}
-      <div className="relative bg-[#FFF5FA] aspect-[4/5] overflow-hidden p-2">
+      {/* Image Container — tight centered stage so every frame border hugs its exact artwork with zero white gaps */}
+      <div
+        className={`relative bg-[#FFF5FA] overflow-hidden p-3 flex items-center justify-center ${
+          isLandscape ? 'aspect-[4/3]' : 'aspect-[4/5]'
+        }`}
+      >
         {/* Top-Left Bestseller / Popular Blue Badge */}
         {product.bestseller && (
-          <span className="absolute top-3 left-3 z-20 px-2.5 py-1 bg-[#0B94FC] text-white text-[10px] font-bold rounded-full shadow-sm inline-flex items-center gap-1">
-            <TrendingUp className="w-3 h-3" /> BestSeller
+          <span className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 bg-[#0B94FC] text-white text-[9.5px] font-bold rounded-full shadow-sm inline-flex items-center gap-1">
+            <TrendingUp className="w-2.5 h-2.5" /> BestSeller
           </span>
         )}
 
         {/* Top-Right Vibrant Pink Discount Badge */}
         {discount > 0 && (
-          <span className="absolute top-3 right-3 z-20 px-2.5 py-1 bg-[#F82BA9] text-white text-[10px] font-extrabold rounded-full shadow-sm tabular-nums">
+          <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 bg-[#F82BA9] text-white text-[9.5px] font-extrabold rounded-full shadow-sm tabular-nums">
             {discount}% Off
           </span>
         )}
 
         {/* Bottom-Right Rating Pill (only when product has a real rating) */}
         {typeof product.rating === 'number' && product.rating > 0 && (
-          <span className="absolute bottom-3 right-3 z-20 px-2 py-0.5 bg-[#15803D] text-white text-[10.5px] font-bold rounded-full shadow-sm inline-flex items-center gap-1 tabular-nums">
+          <span className="absolute bottom-2.5 right-2.5 z-20 px-2 py-0.5 bg-[#15803D] text-white text-[10px] font-bold rounded-full shadow-sm inline-flex items-center gap-1 tabular-nums">
             {product.rating.toFixed(1)} <Star className="w-2.5 h-2.5 fill-white text-white" />
           </span>
         )}
 
-        <div className="w-full h-full rounded-xl overflow-hidden bg-white">
-          <ProductFrameDisplay
-            product={product}
-            className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500"
-          />
-        </div>
+        <ProductFrameDisplay
+          product={product}
+          fitContainer
+          className="group-hover:scale-[1.04] transition-transform duration-500"
+        />
       </div>
 
       {/* Details */}

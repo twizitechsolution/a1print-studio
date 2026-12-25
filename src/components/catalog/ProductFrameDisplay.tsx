@@ -12,6 +12,7 @@ interface ProductFrameDisplayProps {
   customPhotoValues?: Record<string, string>;
   className?: string;
   fontScale?: number;
+  fitContainer?: boolean;
 }
 
 const FALLBACK_IMAGE =
@@ -138,7 +139,7 @@ function makeCompositeCacheKey(
     .map((s) => `${s.id}:${s.x}:${s.y}:${s.width}:${s.height}:${s.shapeId || ''}:${s.defaultPhotoUrl?.slice(-18) || ''}`)
     .join(';');
   const zonesSig = (template.textZones || [])
-    .map((z) => `${z.id}:${z.x}:${z.y}:${z.fontSize || ''}:${z.color || ''}:${z.defaultValue || ''}`)
+    .map((z) => `${z.id}:${z.x}:${z.y}:${z.fontSize || ''}:${z.fontWeight || ''}:${z.fontStyle || ''}:${z.textDecoration || ''}:${z.color || ''}:${z.defaultValue || ''}`)
     .join(';');
   const artSig = (template.artworkLayers || [])
     .map((a) => `${a.id}:${a.zIndex ?? 0}:${a.x ?? ''}:${a.y ?? ''}:${a.scale ?? ''}:${a.imageUrl?.slice(-18) || ''}`)
@@ -153,6 +154,7 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
   customPhotoValues = {},
   className = '',
   fontScale = 0.42,
+  fitContainer = false,
 }) => {
   const linkedId = product?.linkedFrameTemplateId;
   const hasInlineLayers = Boolean(
@@ -230,16 +232,25 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
     if (!cacheKey) return null;
     return compositeCache.get(cacheKey) || null;
   });
+  const [renderedAspect, setRenderedAspect] = useState<number | null>(null);
 
   useEffect(() => {
     if (!effectiveTemplate || !shouldComposite || !cacheKey) {
       setCompositeUrl(null);
+      setRenderedAspect(null);
       return;
     }
 
     const cached = compositeCache.get(cacheKey);
     if (cached) {
       setCompositeUrl(cached);
+      const probe = new Image();
+      probe.onload = () => {
+        if (probe.naturalWidth && probe.naturalHeight) {
+          setRenderedAspect(probe.naturalWidth / probe.naturalHeight);
+        }
+      };
+      probe.src = cached;
       return;
     }
 
@@ -247,7 +258,10 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
     renderFrameComposite(effectiveTemplate, customPhotoValues, customTextValues, 600)
       .then((canvas) => {
         if (!isMounted) return;
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        if (canvas.width > 0 && canvas.height > 0) {
+          setRenderedAspect(canvas.width / canvas.height);
+        }
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
         compositeCache.set(cacheKey, dataUrl);
         setCompositeUrl(dataUrl);
       })
@@ -277,27 +291,38 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
     product.id.includes('brother-sister') || product.id.includes('dad') || product.id.includes('dark');
   const isLandscape = (product as any)?.orientation === 'landscape';
 
-  // Dynamic aspect ratio from template document dimensions if available
+  // Dynamic aspect ratio: prefer actual rendered composite canvas ratio so frame border hugs image with ZERO white gaps
   const docDims =
     effectiveTemplate?.documentDimensions ||
     (product as any)?.documentDimensions ||
     (product as any)?.templateConfig?.documentDimensions;
-  const customAspectRatio =
-    docDims && docDims.width && docDims.height ? `${docDims.width}/${docDims.height}` : undefined;
+  const customAspectRatio = renderedAspect
+    ? `${renderedAspect}`
+    : docDims && docDims.width && docDims.height
+    ? `${docDims.width}/${docDims.height}`
+    : undefined;
+
+  const isWide = renderedAspect ? renderedAspect > 1.05 : isLandscape;
 
   return (
     <div
-      className={`relative w-full rounded-xs border-4 sm:border-8 border-black shadow-xl overflow-hidden font-serif select-none transition-all ${
-        !customAspectRatio ? (isLandscape ? 'aspect-[4/3]' : 'aspect-[3/4.4]') : ''
-      } ${isDarkPoster ? 'bg-black text-white' : 'bg-white text-gray-900'} ${className}`}
+      className={`relative rounded-xs border-[5px] sm:border-[6px] border-black shadow-lg overflow-hidden font-serif select-none transition-all ${
+        fitContainer
+          ? isWide
+            ? 'w-full h-auto max-h-full'
+            : 'h-full w-auto max-w-full'
+          : 'w-full'
+      } ${!customAspectRatio ? (isLandscape ? 'aspect-[4/3]' : 'aspect-[4/5]') : ''} ${
+        isDarkPoster ? 'bg-black text-white' : 'bg-white text-gray-900'
+      } ${className}`}
       style={customAspectRatio ? { aspectRatio: customAspectRatio } : undefined}
     >
-      {/* If pixel-accurate canvas composite is ready, display it directly */}
+      {/* If pixel-accurate canvas composite is ready, display it edge-to-edge (exact aspect match = ZERO gaps!) */}
       {compositeUrl ? (
         <img
           src={compositeUrl}
           alt={product.title}
-          className="w-full h-full object-contain absolute inset-0 pointer-events-none"
+          className="w-full h-full object-cover block pointer-events-none"
         />
       ) : (
         <>
@@ -386,7 +411,9 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
                   color: zone.color || (isDarkPoster ? '#FFFFFF' : '#160E4B'),
                   fontFamily: zone.fontFamily || 'Jost',
                   fontSize: `${Math.max(3.5, (zone.fontSize || 12) * fontScale)}px`,
-                  fontWeight: 'bold',
+                  fontWeight: zone.fontWeight === 'normal' ? 'normal' : 'bold',
+                  fontStyle: zone.fontStyle === 'italic' ? 'italic' : 'normal',
+                  textDecoration: zone.textDecoration === 'underline' ? 'underline' : 'none',
                   textAlign: zone.align || 'center',
                   zIndex: zone.zIndex ?? 2,
                 }}

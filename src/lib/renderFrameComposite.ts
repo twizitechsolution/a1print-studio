@@ -372,6 +372,33 @@ export async function renderFrameComposite(
         ctx.textBaseline = 'middle';
         ctx.fillStyle = zone.color || '#160E4B';
 
+        const effectiveWeight =
+          zone.fontWeight === 'bold'
+            ? '700'
+            : zone.fontWeight === 'normal'
+            ? '400'
+            : fontSpec.weight;
+        const effectiveStyle = zone.fontStyle === 'italic' ? 'italic ' : '';
+        const shouldUnderline = zone.textDecoration === 'underline';
+
+        const drawUnderlineForLine = (lineText: string, lineX: number, lineY: number, fontSizePx: number) => {
+          if (!shouldUnderline || !lineText) return;
+          const metrics = ctx.measureText(lineText);
+          const lineW = metrics.width;
+          let startX = lineX;
+          if (align === 'center') startX = lineX - lineW / 2;
+          else if (align === 'right') startX = lineX - lineW;
+          const underlineY = lineY + fontSizePx * 0.48;
+          ctx.save();
+          ctx.strokeStyle = zone.color || '#160E4B';
+          ctx.lineWidth = Math.max(1.5, fontSizePx * 0.065);
+          ctx.beginPath();
+          ctx.moveTo(startX, underlineY);
+          ctx.lineTo(startX + lineW, underlineY);
+          ctx.stroke();
+          ctx.restore();
+        };
+
         const isMultiline =
           zone.multiline === true ||
           zone.type === 'message' ||
@@ -379,21 +406,22 @@ export async function renderFrameComposite(
 
         if (!isMultiline) {
           // SINGLE-LINE AUTO-FIT: Names, dates, times must never collide or wrap
-          ctx.font = `${fontSpec.weight} ${currentFontSize}px ${fontSpec.cssFamily}`;
+          ctx.font = `${effectiveStyle}${effectiveWeight} ${currentFontSize}px ${fontSpec.cssFamily}`;
           let measuredW = ctx.measureText(String(val)).width;
 
           if (zone.autoShrinkToFit !== false && measuredW > maxAllowedW && maxAllowedW > 30) {
             while (measuredW > maxAllowedW && currentFontSize > 12) {
               currentFontSize = Math.max(12, Math.floor(currentFontSize * 0.94));
-              ctx.font = `${fontSpec.weight} ${currentFontSize}px ${fontSpec.cssFamily}`;
+              ctx.font = `${effectiveStyle}${effectiveWeight} ${currentFontSize}px ${fontSpec.cssFamily}`;
               measuredW = ctx.measureText(String(val)).width;
             }
           }
 
           ctx.fillText(String(val), cx, cy);
+          drawUnderlineForLine(String(val), cx, cy, currentFontSize);
         } else {
           // MULTI-LINE WORD WRAPPING
-          ctx.font = `${fontSpec.weight} ${currentFontSize}px ${fontSpec.cssFamily}`;
+          ctx.font = `${effectiveStyle}${effectiveWeight} ${currentFontSize}px ${fontSpec.cssFamily}`;
           const words = String(val).split(' ');
           const lines: string[] = [];
           let currentLine = '';
@@ -414,7 +442,9 @@ export async function renderFrameComposite(
           const startY = cy - ((lines.length - 1) * lineHeight) / 2;
 
           lines.forEach((line, idx) => {
-            ctx.fillText(line, cx, startY + idx * lineHeight);
+            const ly = startY + idx * lineHeight;
+            ctx.fillText(line, cx, ly);
+            drawUnderlineForLine(line, cx, ly, currentFontSize);
           });
         }
       }

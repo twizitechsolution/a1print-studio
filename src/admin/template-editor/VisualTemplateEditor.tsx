@@ -3135,6 +3135,90 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                   </div>
                 </div>
 
+                {/* Canva-Style Text Formatting: Bold / Italic / Underline */}
+                <div>
+                  <label className="block text-slate-400 font-semibold mb-1">Text Style</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      title="Toggle Bold"
+                      onClick={() => {
+                        const isBold = selectedZone.fontWeight === 'bold';
+                        const next = {
+                          ...template,
+                          textZones: template.textZones.map((z) =>
+                            z.id === selectedZone.id
+                              ? { ...z, fontWeight: isBold ? ('normal' as const) : ('bold' as const) }
+                              : z
+                          ),
+                        };
+                        setTemplate(next);
+                        pushHistory(next);
+                      }}
+                      className={`py-2 px-3 rounded-lg border text-xs font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                        selectedZone.fontWeight === 'bold'
+                          ? 'bg-[#F82BA9] border-[#F82BA9] text-white shadow-sm'
+                          : 'bg-white dark:bg-slate-950 border-pink-200 dark:border-slate-700 text-[#160E4B] dark:text-slate-200 hover:bg-pink-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span className="font-serif font-black text-sm leading-none">B</span>
+                      <span className="text-[10px]">Bold</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      title="Toggle Italic"
+                      onClick={() => {
+                        const isItalic = selectedZone.fontStyle === 'italic';
+                        const next = {
+                          ...template,
+                          textZones: template.textZones.map((z) =>
+                            z.id === selectedZone.id
+                              ? { ...z, fontStyle: isItalic ? ('normal' as const) : ('italic' as const) }
+                              : z
+                          ),
+                        };
+                        setTemplate(next);
+                        pushHistory(next);
+                      }}
+                      className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                        selectedZone.fontStyle === 'italic'
+                          ? 'bg-[#F82BA9] border-[#F82BA9] text-white shadow-sm'
+                          : 'bg-white dark:bg-slate-950 border-pink-200 dark:border-slate-700 text-[#160E4B] dark:text-slate-200 hover:bg-pink-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span className="font-serif italic font-bold text-sm leading-none">I</span>
+                      <span className="text-[10px]">Italic</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      title="Toggle Underline"
+                      onClick={() => {
+                        const isUnderline = selectedZone.textDecoration === 'underline';
+                        const next = {
+                          ...template,
+                          textZones: template.textZones.map((z) =>
+                            z.id === selectedZone.id
+                              ? { ...z, textDecoration: isUnderline ? ('none' as const) : ('underline' as const) }
+                              : z
+                          ),
+                        };
+                        setTemplate(next);
+                        pushHistory(next);
+                      }}
+                      className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                        selectedZone.textDecoration === 'underline'
+                          ? 'bg-[#F82BA9] border-[#F82BA9] text-white shadow-sm'
+                          : 'bg-white dark:bg-slate-950 border-pink-200 dark:border-slate-700 text-[#160E4B] dark:text-slate-200 hover:bg-pink-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span className="font-serif underline font-bold text-sm leading-none">U</span>
+                      <span className="text-[10px]">Line</span>
+                    </button>
+                  </div>
+                </div>
+
                 {/* Auto Shrink To Fit Switch */}
                 <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">

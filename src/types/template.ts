@@ -80,6 +80,9 @@ export interface TextZoneConfig {
   maxWidth?: number; // Percentage max width of text bounding box (0-100, default 80%)
   fontSize: number; // font size in px
   fontFamily: string;
+  fontWeight?: 'normal' | 'bold'; // Canva-style Bold toggle
+  fontStyle?: 'normal' | 'italic'; // Canva-style Italic toggle
+  textDecoration?: 'none' | 'underline'; // Canva-style Underline toggle
   color: string;
   align: 'center' | 'left' | 'right';
   type: 'text' | 'date' | 'time' | 'number' | 'calendar' | 'message' | 'select'; // NEW: 'select'
