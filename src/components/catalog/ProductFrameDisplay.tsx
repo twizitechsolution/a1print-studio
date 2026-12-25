@@ -306,6 +306,8 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
 
   return (
     <div
+      onContextMenu={(e) => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
       className={`relative rounded-xs border-[5px] sm:border-[6px] border-black shadow-lg overflow-hidden font-serif select-none transition-all ${
         fitContainer
           ? isWide
@@ -322,7 +324,8 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
         <img
           src={compositeUrl}
           alt={product.title}
-          className="w-full h-full object-cover block pointer-events-none"
+          draggable={false}
+          className="w-full h-full object-cover block pointer-events-none select-none"
         />
       ) : (
         <>

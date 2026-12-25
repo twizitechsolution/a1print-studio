@@ -578,5 +578,11 @@ export async function renderTemplateComposite({
     ctx.restore();
   }
 
-  return canvas.toDataURL('image/png', 1.0);
+  // Prefer lossless PNG when under Cloudinary's 10MB limit; otherwise export exact full-resolution JPEG 0.94
+  // so 300 DPI A4/A3 print files always upload reliably without losing pixel dimensions.
+  const pngUrl = canvas.toDataURL('image/png', 1.0);
+  if (pngUrl.length > 9_000_000) {
+    return canvas.toDataURL('image/jpeg', 0.94);
+  }
+  return pngUrl;
 }

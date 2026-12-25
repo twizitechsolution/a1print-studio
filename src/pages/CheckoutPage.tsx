@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { launchRazorpayCheckout } from '../services/razorpayService';
 import { InstantUPIGatewayModal } from '../components/cart/InstantUPIGatewayModal';
 import { ShieldCheck, Truck, CreditCard, Lock, Sparkles, Edit3, Loader2, UserPlus, LogIn, X, CheckCircle2, Zap, QrCode, MapPin } from 'lucide-react';
+import { INDIA_STATES, INDIA_STATES_AND_CITIES, normalizeIndianState } from '../data/indiaLocations';
 
 interface CheckoutPageProps {
   items: CartItem[];
@@ -32,8 +33,70 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   const [landmark, setLandmark] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('Odisha');
+  const [country, setCountry] = useState('India');
   const [pincode, setPincode] = useState('');
+  const [pincodeLoading, setPincodeLoading] = useState(false);
+  const [pincodeStatus, setPincodeStatus] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+  const [fetchedCities, setFetchedCities] = useState<string[]>([]);
+  const [isCustomCity, setIsCustomCity] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'Razorpay' | 'COD'>('Razorpay');
+
+  // Auto-fetch City, State & Country from India Post API whenever a 6-digit pincode is entered
+  const fetchAddressFromPincode = async (rawPin: string) => {
+    const cleanPin = rawPin.replace(/\D/g, '').slice(0, 6);
+    setPincode(cleanPin);
+    setPincodeStatus(null);
+
+    if (cleanPin.length !== 6) return;
+
+    setPincodeLoading(true);
+    try {
+      const res = await fetch(`https://api.postalpincode.in/pincode/${cleanPin}`);
+      const data = await res.json();
+      const first = Array.isArray(data) ? data[0] : null;
+      const postOffices: any[] = first?.PostOffice || [];
+
+      if (first?.Status === 'Success' && postOffices.length > 0) {
+        const primary = postOffices[0];
+        const normState = normalizeIndianState(primary.State);
+        const district = (primary.District || '').trim();
+        const block = (primary.Block && primary.Block !== 'NA' ? primary.Block : '').trim();
+        const officeNames = postOffices
+          .map((po) => String(po.Name || '').trim())
+          .filter(Boolean);
+
+        const uniqueFetched = Array.from(new Set([district, block, ...officeNames].filter(Boolean)));
+
+        setCountry('India');
+        if (normState) setState(normState);
+        setFetchedCities(uniqueFetched);
+        setIsCustomCity(false);
+        setCity(district || block || officeNames[0] || '');
+        setPincodeStatus({
+          type: 'ok',
+          msg: `Auto-filled: ${district || officeNames[0]}, ${normState || primary.State}`,
+        });
+      } else {
+        setPincodeStatus({
+          type: 'err',
+          msg: 'Pincode not found — please select State & City manually.',
+        });
+      }
+    } catch {
+      setPincodeStatus({
+        type: 'err',
+        msg: 'Could not auto-fetch pincode — please select State & City manually.',
+      });
+    } finally {
+      setPincodeLoading(false);
+    }
+  };
+
+  // Available cities for the currently selected State (merged with API-fetched localities)
+  const availableCities = React.useMemo(() => {
+    const stateList = INDIA_STATES_AND_CITIES[state] || [];
+    return Array.from(new Set([...fetchedCities, ...stateList, ...(city && !isCustomCity ? [city] : [])])).filter(Boolean);
+  }, [state, fetchedCities, city, isCustomCity]);
 
   // Saved Address selection state
   const [selectedAddressId, setSelectedAddressId] = useState<string>('new');
@@ -392,47 +455,132 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-jost text-xs">
-            <div className="space-y-1">
-              <label className="font-bold text-gray-700">
-                Town / City <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Village / City Name"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-bold text-gray-700">State</label>
-              <input
-                type="text"
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold"
-              />
-            </div>
-          </div>
-
+          {/* Country & Live 6-Digit Pincode Auto-Fetch */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-jost text-xs">
             <div className="space-y-1">
               <label className="font-bold text-gray-700">
                 Pincode <span className="text-red-500">*</span>
               </label>
-              <input
-                type="text"
-                required
-                placeholder="6-Digit Pincode"
-                value={pincode}
-                onChange={(e) => setPincode(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  placeholder="Enter 6-Digit Pincode (auto-fills city & state)"
+                  value={pincode}
+                  onChange={(e) => fetchAddressFromPincode(e.target.value)}
+                  className="w-full px-3.5 py-2.5 pr-9 bg-gray-50 border border-gray-300 rounded-xl font-bold focus:outline-hidden focus:border-[#F82BA9]"
+                />
+                {pincodeLoading && (
+                  <Loader2 className="w-4 h-4 text-[#F82BA9] animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+                )}
+              </div>
+              {pincodeStatus && (
+                <p
+                  className={`text-[10.5px] font-semibold ${
+                    pincodeStatus.type === 'ok' ? 'text-emerald-600' : 'text-amber-600'
+                  }`}
+                >
+                  {pincodeStatus.type === 'ok' ? '✓ ' : ''}
+                  {pincodeStatus.msg}
+                </p>
+              )}
             </div>
 
+            <div className="space-y-1">
+              <label className="font-bold text-gray-700">
+                Country <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold focus:outline-hidden focus:border-[#F82BA9] cursor-pointer"
+              >
+                <option value="India">India</option>
+              </select>
+            </div>
+          </div>
+
+          {/* State Dropdown & Dependent City Dropdown */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-jost text-xs">
+            <div className="space-y-1">
+              <label className="font-bold text-gray-700">
+                State <span className="text-red-500">*</span>
+              </label>
+              <select
+                required
+                value={state}
+                onChange={(e) => {
+                  const nextState = e.target.value;
+                  setState(nextState);
+                  setFetchedCities([]);
+                  setIsCustomCity(false);
+                  const nextCities = INDIA_STATES_AND_CITIES[nextState] || [];
+                  setCity(nextCities[0] || '');
+                }}
+                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold focus:outline-hidden focus:border-[#F82BA9] cursor-pointer"
+              >
+                <option value="">Select State</option>
+                {INDIA_STATES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-bold text-gray-700">
+                Town / City <span className="text-red-500">*</span>
+              </label>
+              {!isCustomCity && availableCities.length > 0 ? (
+                <select
+                  required
+                  value={city}
+                  onChange={(e) => {
+                    if (e.target.value === '__other__') {
+                      setIsCustomCity(true);
+                      setCity('');
+                    } else {
+                      setCity(e.target.value);
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold focus:outline-hidden focus:border-[#F82BA9] cursor-pointer"
+                >
+                  <option value="">Select City / Area</option>
+                  {availableCities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                  <option value="__other__">Other (type manually)</option>
+                </select>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Village / City Name"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold focus:outline-hidden focus:border-[#F82BA9]"
+                  />
+                  {availableCities.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCustomCity(false)}
+                      className="text-[10.5px] font-bold text-[#F82BA9] hover:underline shrink-0 cursor-pointer"
+                    >
+                      List
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-jost text-xs">
             <div className="space-y-1">
               <label className="font-bold text-gray-700">
                 Phone <span className="text-red-500">*</span>
@@ -443,20 +591,20 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 placeholder="10-Digit Mobile Number"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold"
+                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold focus:outline-hidden focus:border-[#F82BA9]"
               />
             </div>
-          </div>
 
-          <div className="space-y-1 font-jost text-xs">
-            <label className="font-bold text-gray-700">Email address (optional)</label>
-            <input
-              type="email"
-              placeholder="For order receipt updates"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold"
-            />
+            <div className="space-y-1">
+              <label className="font-bold text-gray-700">Email address (optional)</label>
+              <input
+                type="email"
+                placeholder="For order receipt updates"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold focus:outline-hidden focus:border-[#F82BA9]"
+              />
+            </div>
           </div>
 
           {/* Payment Method Selection */}

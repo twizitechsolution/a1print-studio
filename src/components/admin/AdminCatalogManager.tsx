@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Product } from '../../types';
 import { useCartStore } from '../../store/useCartStore';
-import { Tag, Plus, Edit2, Trash2, Flame, Sliders, FolderPlus, History, RotateCcw, Package, ChevronLeft, ChevronRight, RefreshCw, Wand2 } from 'lucide-react';
+import { Tag, Plus, Edit2, Trash2, Flame, Sliders, FolderPlus, History, RotateCcw, Package, ChevronLeft, ChevronRight, RefreshCw, Wand2, Copy } from 'lucide-react';
+import { firebaseCloudDb } from '../../config/firebase';
 import { AdminProductListingModal } from './AdminProductListingModal';
 import { AdminCategoryManager } from './AdminCategoryManager';
 import { AdminRecycleBinModal } from './AdminRecycleBinModal';
@@ -52,6 +53,67 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedAdLinkId, setCopiedAdLinkId] = useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  const handleDuplicateProduct = async (product: Product) => {
+    if (!product || duplicatingId) return;
+    setDuplicatingId(product.id);
+    try {
+      const stamp = Date.now();
+      const newProductId = `prod-${stamp}`;
+      const newTemplateId = product.linkedFrameTemplateId ? `tmpl-${newProductId}` : undefined;
+      const nowIso = new Date().toISOString();
+
+      // Deep clone all fields so editing the duplicate never alters the original
+      const cloned: Product = JSON.parse(JSON.stringify(product));
+      const baseTitle = (product.title || 'Custom Frame').trim();
+      cloned.id = newProductId;
+      cloned.productId = newProductId;
+      cloned.title = `${baseTitle} Copy`;
+      cloned.slug = `${(product.slug || 'frame').replace(/[^a-z0-9-]+/gi, '-')}-copy-${stamp}`;
+      cloned.isDeleted = false;
+      cloned.createdAt = nowIso;
+      cloned.updatedAt = nowIso;
+
+      if (newTemplateId) {
+        cloned.linkedFrameTemplateId = newTemplateId;
+        if ((cloned as any).frameTemplate) {
+          (cloned as any).frameTemplate.id = newTemplateId;
+          (cloned as any).frameTemplate.productId = newProductId;
+          (cloned as any).frameTemplate.title = cloned.title;
+          (cloned as any).frameTemplate.updatedAt = nowIso;
+        }
+        // Clone linked template in Firestore collections if present
+        try {
+          const origTmpl = await firebaseCloudDb.getDocument<any>(
+            'universal_templates',
+            product.linkedFrameTemplateId!
+          );
+          const sourceTmpl = origTmpl || (cloned as any).frameTemplate;
+          if (sourceTmpl) {
+            const tmplCopy = {
+              ...JSON.parse(JSON.stringify(sourceTmpl)),
+              id: newTemplateId,
+              productId: newProductId,
+              title: cloned.title,
+              updatedAt: nowIso,
+            };
+            await firebaseCloudDb.setDocument('universal_templates', newTemplateId, tmplCopy);
+            await firebaseCloudDb.setDocument('frame_templates', newTemplateId, tmplCopy);
+          }
+        } catch (tmplErr) {
+          console.warn('Could not clone linked template doc, continuing with inline copy:', tmplErr);
+        }
+      }
+
+      await addProduct(cloned);
+    } catch (err) {
+      console.error('Duplicate frame failed:', err);
+      alert('Failed to duplicate frame. Please try again.');
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
 
   // Defensive array guards to eliminate any runtime TypeError
   const safeProducts = Array.isArray(allProducts || products) ? (allProducts || products).filter(Boolean) : [];
@@ -396,6 +458,16 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                               title="Copy shareable link for Instagram & Facebook Ads"
                             >
                               {copiedAdLinkId === product.id ? 'Copied ✓' : 'Copy 🔗'}
+                            </button>
+
+                            <button
+                              onClick={() => handleDuplicateProduct(product)}
+                              disabled={duplicatingId === product.id}
+                              className="px-3 py-2 bg-[#0EA5E9] hover:bg-[#0284C7] disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+                              title="Duplicate this frame (creates an exact copy with 'Copy' in its name)"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>{duplicatingId === product.id ? 'Copying...' : 'Duplicate'}</span>
                             </button>
 
                             <button

@@ -600,8 +600,12 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start font-jost select-none">
       
-      {/* Left Column: Sticky Live Frame Visualizer (5 Cols) */}
-      <div className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col items-center space-y-4">
+      {/* Left Column: Sticky Live Frame Visualizer (5 Cols) — Right-Click & Drag Copyright Protected */}
+      <div
+        className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col items-center space-y-4 select-none"
+        onContextMenu={(e) => e.preventDefault()}
+        onDragStart={(e) => e.preventDefault()}
+      >
         
         {/* Gallery View: Full-width edge-to-edge image display with ZERO side gaps (matching giftingstudio.in) */}
         {activeAngleImage && activeAngleImage !== baseImg && activeAngleImage !== availableAngleImages[0] ? (
@@ -609,7 +613,8 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
             <img
               src={activeAngleImage}
               alt={`${template.title} Gallery Photo`}
-              className="w-full h-full object-cover transition-all duration-300"
+              draggable={false}
+              className="w-full h-full object-cover transition-all duration-300 pointer-events-none select-none"
             />
             {/* Subtle Floating Photo Badge */}
             <div className="absolute top-4 left-4 z-10">
@@ -652,7 +657,8 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
               <canvas
                 id="live-frame-canvas"
                 ref={liveCanvasRef}
-                className="w-full h-full block object-cover transition-transform duration-150 ease-out"
+                onContextMenu={(e) => e.preventDefault()}
+                className="w-full h-full block object-cover transition-transform duration-150 ease-out select-none"
                 style={{
                   transform: zoomState.active ? 'scale(2.15)' : 'scale(1)',
                   transformOrigin: `${zoomState.x}% ${zoomState.y}%`,
@@ -687,7 +693,7 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
                         : 'border-gray-200 hover:border-pink-300 opacity-80 hover:opacity-100 hover:scale-102'
                     }`}
                   >
-                    <img src={imgUrl} alt={`View ${idx + 1}`} className="w-full h-full object-cover" />
+                    <img src={imgUrl} alt={`View ${idx + 1}`} draggable={false} className="w-full h-full object-cover pointer-events-none select-none" />
                     {isMainThumbnail && (
                       <span className="absolute bottom-0 inset-x-0 bg-black/75 text-white text-[8px] sm:text-[9px] font-extrabold py-0.5 uppercase tracking-wider text-center">
                         Frame
