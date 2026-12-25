@@ -244,13 +244,12 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
       items: [
         { id: 'coupons' as AdminTab, label: 'Coupons & Discounts', icon: Tag },
         { id: 'notifications' as AdminTab, label: 'WhatsApp Desk', icon: Bell },
-        { id: 'cms' as AdminTab, label: 'Store CMS Banners', icon: Sparkles },
+        { id: 'cms' as AdminTab, label: 'Store CMS', icon: Sparkles },
       ],
     },
     {
       group: 'Settings & Security',
       items: [
-        { id: 'settings' as AdminTab, label: 'Store Configuration', icon: Database },
         { id: 'users' as AdminTab, label: 'Admin Users & Access', icon: ShieldCheck },
       ],
     },
@@ -620,11 +619,8 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
           {/* Module 11: WhatsApp & Notifications */}
           {activeTab === 'notifications' && <AdminNotificationDesk />}
 
-          {/* Module 12: CMS & Home Banners */}
-          {activeTab === 'cms' && <AdminCMSManager />}
-
-          {/* Module 13: Store Settings */}
-          {activeTab === 'settings' && <AdminStoreSettings />}
+          {/* Unified Module 12: Store CMS (Brand, Logo, Pages, Contact, Social, Shipping/COD & Banners) */}
+          {(activeTab === 'cms' || activeTab === 'settings') && <AdminStoreSettings />}
 
           {/* Module 14: User & Role Access Control */}
           {activeTab === 'users' && <AdminUserRoleManager />}

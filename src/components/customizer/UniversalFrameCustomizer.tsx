@@ -397,6 +397,66 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
     loadWatermark();
   }, [isPreviewModalOpen]);
 
+  // Deterrent against saving/printing/capturing the high-res preview modal
+  const [previewShielded, setPreviewShielded] = useState(false);
+  const [copyWarning, setCopyWarning] = useState(false);
+
+  useEffect(() => {
+    if (!isPreviewModalOpen) {
+      setPreviewShielded(false);
+      setCopyWarning(false);
+      return;
+    }
+
+    const triggerWarning = () => {
+      setCopyWarning(true);
+      setTimeout(() => setCopyWarning(false), 2600);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if (
+        e.key === 'PrintScreen' ||
+        ((e.ctrlKey || e.metaKey) && (key === 's' || key === 'p' || key === 'u')) ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && (key === 's' || key === 'i'))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerWarning();
+        if (e.key === 'PrintScreen' && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'PrintScreen') {
+        triggerWarning();
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+      }
+    };
+
+    const handleBlur = () => setPreviewShielded(true);
+    const handleFocus = () => setPreviewShielded(false);
+    const handleVisibility = () => setPreviewShielded(document.hidden);
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('keyup', handleKeyUp, true);
+    window.addEventListener('blur', handleBlur);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('keyup', handleKeyUp, true);
+      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isPreviewModalOpen]);
+
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
 
@@ -1176,9 +1236,13 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
         }}
       />
 
-      {/* High-Res Customized Frame Preview Modal Popup */}
+      {/* High-Res Customized Frame Preview Modal Popup (Copyright & Print Protected) */}
       {isPreviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs font-jost animate-fadeIn">
+        <div
+          onContextMenu={(e) => e.preventDefault()}
+          onDragStart={(e) => e.preventDefault()}
+          className="a1-protected-preview fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs font-jost animate-fadeIn select-none"
+        >
           <div className="relative bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl flex flex-col items-center space-y-4">
             
             <div className="flex items-center justify-between w-full border-b border-gray-200 pb-3">
@@ -1186,20 +1250,27 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
                 <Sparkles className="w-4 h-4 text-[#F82BA9]" /> High-Res Customized Frame Preview
               </h3>
               <button
+                type="button"
                 onClick={() => setIsPreviewModalOpen(false)}
-                className="p-1.5 text-gray-400 hover:text-gray-900 rounded-full hover:bg-gray-100"
+                className="p-1.5 text-gray-400 hover:text-gray-900 rounded-full hover:bg-gray-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
+            {copyWarning && (
+              <div className="w-full px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center">
+                Saving, printing, and capturing this preview is disabled for copyright protection.
+              </div>
+            )}
+
             {/* High-Res Canvas Container */}
             <div 
-              className="relative w-full max-w-[360px] rounded-xs border-8 border-black shadow-2xl bg-white overflow-hidden select-none font-serif flex items-center justify-center"
+              onContextMenu={(e) => e.preventDefault()}
+              onDragStart={(e) => e.preventDefault()}
+              className="a1-protected-preview relative w-full max-w-[360px] rounded-xs border-8 border-black shadow-2xl bg-white overflow-hidden select-none font-serif flex items-center justify-center"
               style={{
-                aspectRatio: template.documentDimensions?.width && template.documentDimensions?.height
-                  ? `${template.documentDimensions.width} / ${template.documentDimensions.height}`
-                  : ((template.product as any)?.orientation || (template as any).orientation) === 'landscape' ? '4 / 3' : '4 / 5',
+                aspectRatio: `${liveCanvasAspect}`,
                 containerType: 'inline-size',
               }}
             >
@@ -1212,19 +1283,43 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
                 <img
                   src={compiledPreviewUrl || baseImg}
                   alt={template.title}
-                  className="w-full h-full object-contain"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onDragStart={(e) => e.preventDefault()}
+                  className={`w-full h-full object-cover pointer-events-none select-none transition-all duration-150 ${
+                    previewShielded ? 'blur-2xl scale-105' : ''
+                  }`}
                 />
               )}
 
-              {/* Anti-Piracy Protection Watermark Overlay */}
-              {watermarkSettings.enabled && (
-                <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-30">
-                  <div className="text-pink-500/40 font-extrabold text-2xl sm:text-3xl uppercase tracking-widest -rotate-45 select-none text-center px-6 py-3 border-4 border-pink-500/40 rounded-2xl backdrop-blur-[0.5px]">
-                    {watermarkSettings.text || 'A1 Print SAMPLE'}
-                  </div>
+              {/* Repeating diagonal watermark overlay so screenshots cannot be reused as clean prints */}
+              {!isLoadingPreview && (
+                <div className="absolute inset-0 pointer-events-none z-20 flex flex-col justify-around overflow-hidden opacity-25 select-none">
+                  {Array.from({ length: 5 }).map((_, rowIdx) => (
+                    <div
+                      key={rowIdx}
+                      className="flex items-center justify-around whitespace-nowrap -rotate-24 text-[#F82BA9] font-extrabold text-xs sm:text-sm tracking-[0.2em] uppercase"
+                    >
+                      <span>{watermarkSettings.text || 'A1 PRINT PREVIEW'}</span>
+                      <span>A1 PRINT PREVIEW</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Focus-loss privacy shield (deters Snipping Tool capture when tab loses focus) */}
+              {previewShielded && (
+                <div className="absolute inset-0 z-30 bg-[#160E4B]/80 backdrop-blur-md flex items-center justify-center p-4 text-center">
+                  <p className="text-white text-xs font-bold">
+                    Preview hidden while window is inactive
+                  </p>
                 </div>
               )}
             </div>
+
+            <p className="text-[11px] text-gray-500 text-center">
+              Protected preview — place your order to receive the clean 300 DPI print file.
+            </p>
 
           </div>
         </div>

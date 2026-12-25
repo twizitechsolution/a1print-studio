@@ -1,412 +1,478 @@
-import React, { useState, useEffect } from 'react';
-import { Settings, Tag, Truck, Sparkles, Plus, Trash2, CheckCircle2, Save, Share2, Globe } from 'lucide-react';
-import { firebaseCloudDb } from '../../config/firebase';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Truck,
+  Sparkles,
+  CheckCircle2,
+  Save,
+  Share2,
+  Globe,
+  Image as ImageIcon,
+  Phone,
+  FileText,
+  Upload,
+  Layout,
+  Loader2,
+} from 'lucide-react';
+import {
+  SiteCmsConfig,
+  DEFAULT_SITE_CMS,
+  getSiteCmsConfig,
+  loadSiteCmsFromCloud,
+  saveSiteCmsConfig,
+} from '../../utils/siteCms';
+import { AdminCMSManager } from './AdminCMSManager';
 
-export interface SocialSettings {
-  facebookUrl: string;
-  instagramUrl: string;
-  twitterUrl: string;
-  linkedinUrl: string;
-}
+type CmsSubTab = 'general' | 'pages' | 'banners';
 
 export const AdminStoreSettings: React.FC = () => {
-  const [coupons, setCoupons] = useState([
-    { id: 'c1', code: 'RAKSHA9', discount: '9% OFF', minOrder: 699, type: 'Prepaid' },
-    { id: 'c2', code: 'WELCOME33', discount: '33% OFF', minOrder: 499, type: 'All Orders' },
-  ]);
-
-  const [newCode, setNewCode] = useState('');
-  const [newDiscount, setNewDiscount] = useState('');
-  
-  const [freeShippingMin, setFreeShippingMin] = useState('699');
-  const [codExtraCharge, setCodExtraCharge] = useState('0');
-  
-  const [announcementMsg, setAnnouncementMsg] = useState(
-    '💵 Cash on Delivery Available • 🚚 Free Delivery Pan India • 🎁 33% OFF on Custom Photo Frames • 🛒 Shop Now & Save Big!'
-  );
-  
-  // Social Media Profile Links State
-  const [facebookUrl, setFacebookUrl] = useState<string>(() => {
-    const saved = localStorage.getItem('a1print_social_settings');
-    if (saved) { try { return JSON.parse(saved).facebookUrl || 'https://facebook.com'; } catch (e) {} }
-    return 'https://facebook.com';
-  });
-  const [instagramUrl, setInstagramUrl] = useState<string>(() => {
-    const saved = localStorage.getItem('a1print_social_settings');
-    if (saved) { try { return JSON.parse(saved).instagramUrl || 'https://instagram.com'; } catch (e) {} }
-    return 'https://instagram.com';
-  });
-  const [twitterUrl, setTwitterUrl] = useState<string>(() => {
-    const saved = localStorage.getItem('a1print_social_settings');
-    if (saved) { try { return JSON.parse(saved).twitterUrl || 'https://twitter.com'; } catch (e) {} }
-    return 'https://twitter.com';
-  });
-  const [linkedinUrl, setLinkedinUrl] = useState<string>(() => {
-    const saved = localStorage.getItem('a1print_social_settings');
-    if (saved) { try { return JSON.parse(saved).linkedinUrl || 'https://linkedin.com'; } catch (e) {} }
-    return 'https://linkedin.com';
-  });
-
-  // Google Gemini AI Key (Synced across all admin devices via Firebase)
-  const [geminiApiKey, setGeminiApiKey] = useState<string>(() => {
-    return localStorage.getItem('A1PRINT_GEMINI_API_KEY') || '';
-  });
-
+  const [subTab, setSubTab] = useState<CmsSubTab>('general');
+  const [cms, setCms] = useState<SiteCmsConfig>(() => getSiteCmsConfig());
+  const [isSaving, setIsSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const heroInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Load social & AI settings from Firestore on mount
-    const loadFromCloud = async () => {
-      const docs = await firebaseCloudDb.getCollection('store_settings');
-      const socialDoc = docs.find((d) => d.id === 'social');
-      if (socialDoc) {
-        if (socialDoc.facebookUrl) setFacebookUrl(socialDoc.facebookUrl);
-        if (socialDoc.instagramUrl) setInstagramUrl(socialDoc.instagramUrl);
-        if (socialDoc.twitterUrl) setTwitterUrl(socialDoc.twitterUrl);
-        if (socialDoc.linkedinUrl) setLinkedinUrl(socialDoc.linkedinUrl);
-      }
-
-      const aiDoc = docs.find((d) => d.id === 'ai_config');
-      if (aiDoc && aiDoc.geminiApiKey) {
-        setGeminiApiKey(aiDoc.geminiApiKey);
-        localStorage.setItem('A1PRINT_GEMINI_API_KEY', aiDoc.geminiApiKey);
-      }
+    let active = true;
+    loadSiteCmsFromCloud().then((loaded) => {
+      if (active) setCms(loaded);
+    });
+    return () => {
+      active = false;
     };
-    loadFromCloud();
   }, []);
 
-  const handleAddCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCode || !newDiscount) return;
-    setCoupons([...coupons, { id: `c-${Date.now()}`, code: newCode.toUpperCase(), discount: newDiscount, minOrder: 499, type: 'Promotional' }]);
-    setNewCode('');
-    setNewDiscount('');
+  const updateField = <K extends keyof SiteCmsConfig>(key: K, value: SiteCmsConfig[K]) => {
+    setCms((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleImageFileUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    field: 'logoUrl' | 'heroImageUrl'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        updateField(field, reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const handleSaveSettings = async () => {
-    const socialPayload = { facebookUrl, instagramUrl, twitterUrl, linkedinUrl };
-    localStorage.setItem('a1print_social_settings', JSON.stringify(socialPayload));
-    await firebaseCloudDb.setDocument('store_settings', 'social', socialPayload);
-
-    if (geminiApiKey.trim()) {
-      localStorage.setItem('A1PRINT_GEMINI_API_KEY', geminiApiKey.trim());
-      await firebaseCloudDb.setDocument('store_settings', 'ai_config', {
-        geminiApiKey: geminiApiKey.trim(),
-        updatedAt: new Date().toISOString(),
-      });
+    setIsSaving(true);
+    try {
+      await saveSiteCmsConfig(cms);
+      setSavedMsg(true);
+      setTimeout(() => setSavedMsg(false), 3000);
+    } catch (err) {
+      console.error('Failed to save Store CMS settings:', err);
+      alert('Failed to save Store CMS settings. Please try again.');
+    } finally {
+      setIsSaving(false);
     }
-
-    setSavedMsg(true);
-    setTimeout(() => setSavedMsg(false), 3000);
   };
 
+  const inputCls =
+    'w-full px-3.5 py-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-[#342A68] rounded-xl text-xs text-[#160E4B] dark:text-white font-semibold focus:outline-hidden focus:border-[#F82BA9]';
+  const labelCls = 'block text-xs text-[#54595F] dark:text-slate-300 font-bold mb-1';
+  const cardCls =
+    'bg-white dark:bg-[#161033] p-6 rounded-3xl border border-[#F3D5E8] dark:border-[#2C2358] shadow-xs space-y-4';
+
   return (
-    <div className="space-y-8 font-jost select-none">
-      
-      {/* Top Header */}
-      <div className="flex items-center justify-between bg-white dark:bg-[#15112B] p-6 rounded-3xl border border-[#F3D5E8] dark:border-slate-700/80">
+    <div className="space-y-6 font-jost">
+      {/* Top Unified Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#161033] p-6 rounded-3xl border border-[#F3D5E8] dark:border-[#2C2358]">
         <div>
           <h2 className="font-playfair text-2xl sm:text-3xl font-extrabold text-[#160E4B] dark:text-white flex items-center gap-2">
-            <Settings className="w-7 h-7 text-purple-400" /> Store Configuration & Promo Manager
+            <Sparkles className="w-6 h-6 text-[#F82BA9]" /> Store CMS
           </h2>
-          <p className="text-xs text-gray-400 pt-1">
-            Manage promo discount coupons, free shipping rules, social media links, and announcement ticker text.
+          <p className="text-xs text-[#54595F] dark:text-slate-400 pt-1">
+            Manage logo, branding, contact details, homepage hero, About/Contact copy, social media links, shipping &amp; COD rules, and storefront banners in one place.
           </p>
         </div>
 
-        {savedMsg && (
-          <span className="px-4 py-2 bg-emerald-500/20 text-emerald-300 font-extrabold text-xs rounded-xl border border-emerald-500/30 flex items-center gap-1.5 animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4" /> Settings Saved!
-          </span>
-        )}
+        <div className="flex items-center gap-3 shrink-0">
+          {savedMsg && (
+            <span className="px-3.5 py-2 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-xs rounded-xl border border-emerald-500/30 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Saved!
+            </span>
+          )}
+
+          {subTab !== 'banners' && (
+            <button
+              type="button"
+              onClick={handleSaveSettings}
+              disabled={isSaving}
+              className="px-5 py-2.5 bg-gradient-to-r from-[#F82BA9] to-[#3C187B] hover:opacity-95 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+            >
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              <span>{isSaving ? 'Saving...' : 'Save Store CMS'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* Promo Coupon Manager & Social Media Settings (7 Cols) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#15112B] p-6 rounded-3xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-6">
-          
-          {/* Social Media Link Manager */}
-          <div className="space-y-4">
-            <h3 className="font-bold text-base text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-slate-700/80 pb-3">
-              <Share2 className="w-4 h-4 text-purple-400" /> Storefront Social Media Handles
+      {/* Sub-Tabs */}
+      <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-[#161033] p-2 rounded-2xl border border-[#F3D5E8] dark:border-[#2C2358] w-fit">
+        {[
+          { id: 'general' as CmsSubTab, label: 'General & Branding', icon: Globe },
+          { id: 'pages' as CmsSubTab, label: 'Homepage & Pages', icon: FileText },
+          { id: 'banners' as CmsSubTab, label: 'Banners', icon: Layout },
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = subTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSubTab(t.id)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                active
+                  ? 'bg-[#F82BA9] text-white shadow-sm'
+                  : 'text-[#160E4B] dark:text-slate-300 hover:bg-[#FEEDF7] dark:hover:bg-[#241B52]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: GENERAL, BRANDING, SOCIAL, SHIPPING & COD */}
+      {subTab === 'general' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Brand & Logo */}
+          <div className={cardCls}>
+            <h3 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-[#2C2358] pb-3">
+              <ImageIcon className="w-4 h-4 text-[#F82BA9]" /> Brand Identity &amp; Logo
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="space-y-1">
-                <label className="font-bold text-[#54595F] dark:text-gray-300">Facebook URL :</label>
-                <input
-                  type="text"
-                  placeholder="https://facebook.com/a1print"
-                  value={facebookUrl}
-                  onChange={(e) => setFacebookUrl(e.target.value)}
-                  className="w-full p-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-mono"
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl border border-[#F3D5E8] dark:border-[#342A68] bg-[#FFF5FA] dark:bg-[#1D173A] overflow-hidden flex items-center justify-center shrink-0">
+                <img
+                  src={cms.logoUrl || DEFAULT_SITE_CMS.logoUrl}
+                  alt="Logo preview"
+                  className="w-full h-full object-contain p-1.5"
                 />
               </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-[#54595F] dark:text-gray-300">Instagram Profile URL :</label>
-                <input
-                  type="text"
-                  placeholder="https://instagram.com/a1print"
-                  value={instagramUrl}
-                  onChange={(e) => setInstagramUrl(e.target.value)}
-                  className="w-full p-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-mono"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-[#54595F] dark:text-gray-300">Twitter / X URL :</label>
-                <input
-                  type="text"
-                  placeholder="https://twitter.com/a1print"
-                  value={twitterUrl}
-                  onChange={(e) => setTwitterUrl(e.target.value)}
-                  className="w-full p-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-mono"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-[#54595F] dark:text-gray-300">LinkedIn Company URL :</label>
-                <input
-                  type="text"
-                  placeholder="https://linkedin.com/company/a1print"
-                  value={linkedinUrl}
-                  onChange={(e) => setLinkedinUrl(e.target.value)}
-                  className="w-full p-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-white font-mono"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-[#F3D5E8] dark:border-slate-700/80 pt-4 space-y-4">
-            <h3 className="font-bold text-base text-[#160E4B] dark:text-white flex items-center gap-2">
-              <Tag className="w-4 h-4 text-[#F82BA9]" /> Active Promo Discount Coupons
-            </h3>
-
-            {/* Add Coupon Form */}
-            <form onSubmit={handleAddCoupon} className="p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-3 text-xs">
-              <span className="font-bold text-[#54595F] dark:text-gray-300 block">Create New Discount Coupon</span>
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  placeholder="Coupon Code (e.g. FESTIVE10)"
-                  value={newCode}
-                  onChange={(e) => setNewCode(e.target.value)}
-                  className="p-2.5 bg-white dark:bg-[#15112B] border border-gray-600 rounded-xl text-white font-mono uppercase"
-                />
-                <input
-                  type="text"
-                  placeholder="Discount (e.g. 10% OFF)"
-                  value={newDiscount}
-                  onChange={(e) => setNewDiscount(e.target.value)}
-                  className="p-2.5 bg-white dark:bg-[#15112B] border border-gray-600 rounded-xl text-white font-bold"
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-[#F82BA9] text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" /> Add Coupon
-              </button>
-            </form>
-
-            {/* Coupons List */}
-            <div className="space-y-2 text-xs">
-              {coupons.map((c) => (
-                <div key={c.id} className="p-3.5 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 flex items-center justify-between gap-3 font-bold">
-                  <div className="space-y-0.5">
-                    <span className="text-pink-400 font-mono text-sm">{c.code}</span>
-                    <span className="text-gray-400 block text-[11px]">Type: {c.type} • Min Order: ₹{c.minOrder}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-full border border-emerald-500/30 text-xs">
-                      {c.discount}
-                    </span>
-                    <button
-                      onClick={() => setCoupons(coupons.filter((cp) => cp.id !== c.id))}
-                      className="text-rose-400 hover:text-rose-600"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+              <div className="flex-1 space-y-2">
+                <label className={labelCls}>Logo Image URL or Upload</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={cms.logoUrl}
+                    onChange={(e) => updateField('logoUrl', e.target.value)}
+                    placeholder="/a1-print-mark.png or https://..."
+                    className={inputCls}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="px-3 py-2 bg-[#FEEDF7] dark:bg-[#241B52] hover:bg-pink-100 dark:hover:bg-[#342A68] text-[#F82BA9] dark:text-pink-300 border border-[#F3D5E8] dark:border-[#342A68] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> Upload
+                  </button>
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleImageFileUpload(e, 'logoUrl')}
+                  />
                 </div>
-              ))}
+              </div>
             </div>
-          </div>
 
-        </div>
-
-        {/* Shipping & Announcement Bar Editor (5 Cols) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#15112B] p-6 rounded-3xl border border-[#F3D5E8] dark:border-slate-700/80 space-y-6">
-          
-          {/* Shipping Settings */}
-          <div className="space-y-3">
-            <h3 className="font-bold text-base text-[#160E4B] dark:text-white flex items-center gap-2">
-              <Truck className="w-4 h-4 text-sky-400" /> Shipping & COD Rules
-            </h3>
-
-            <div className="space-y-2 text-xs font-bold">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <span className="text-gray-400 block">Free Shipping Threshold (₹) :</span>
+                <label className={labelCls}>Store Name</label>
                 <input
-                  type="number"
-                  value={freeShippingMin}
-                  onChange={(e) => setFreeShippingMin(e.target.value)}
-                  className="w-full p-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-gray-600 rounded-xl text-white font-mono mt-1"
+                  type="text"
+                  value={cms.siteName}
+                  onChange={(e) => updateField('siteName', e.target.value)}
+                  className={inputCls}
                 />
               </div>
-
               <div>
-                <span className="text-gray-400 block">Cash On Delivery Charge (₹) :</span>
+                <label className={labelCls}>Brand Tagline</label>
                 <input
-                  type="number"
-                  value={codExtraCharge}
-                  onChange={(e) => setCodExtraCharge(e.target.value)}
-                  className="w-full p-2.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-gray-600 rounded-xl text-white font-mono mt-1"
+                  type="text"
+                  value={cms.tagline}
+                  onChange={(e) => updateField('tagline', e.target.value)}
+                  className={inputCls}
                 />
               </div>
             </div>
           </div>
 
-          {/* Announcement Bar Message Editor */}
-          <div className="space-y-3 pt-4 border-t border-[#F3D5E8] dark:border-slate-700/80">
-            <h3 className="font-bold text-base text-[#160E4B] dark:text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-400" /> Header Announcement Marquee Text
+          {/* Shipping & COD Rules */}
+          <div className={cardCls}>
+            <h3 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-[#2C2358] pb-3">
+              <Truck className="w-4 h-4 text-sky-500" /> Shipping &amp; COD Rules
             </h3>
 
-            <textarea
-              rows={3}
-              value={announcementMsg}
-              onChange={(e) => setAnnouncementMsg(e.target.value)}
-              className="w-full p-3 bg-[#FFF5FA] dark:bg-[#1D173A] border border-gray-600 rounded-xl text-xs text-white leading-relaxed focus:outline-hidden"
-            />
-          </div>
-
-          {/* Google Gemini Vision API Key (Cloud Firestore Persistence) */}
-          <div className="space-y-3 pt-4 border-t border-[#F3D5E8] dark:border-slate-700/80">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-[#160E4B] dark:text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-pink-400" /> Google Gemini Vision API Key
-              </h3>
-              <span className="text-[11px] text-emerald-400 font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                Synced to Cloud Firestore
-              </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Free Shipping Threshold (₹)</label>
+                <input
+                  type="number"
+                  value={cms.freeShippingThreshold}
+                  onChange={(e) => updateField('freeShippingThreshold', e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Cash On Delivery Charge (₹)</label>
+                <input
+                  type="number"
+                  value={cms.codExtraCharge}
+                  onChange={(e) => updateField('codExtraCharge', e.target.value)}
+                  className={inputCls}
+                />
+              </div>
             </div>
-            <p className="text-xs text-gray-400">
-              Stored securely in Firebase (<code className="text-pink-400">store_settings/ai_config</code>). Any admin editing frames from any computer, phone, or laptop automatically shares this key for AI frame detection.
-            </p>
-            <input
-              type="text"
-              placeholder="Paste free Gemini API key (e.g. AIzaSy...)"
-              value={geminiApiKey}
-              onChange={(e) => setGeminiApiKey(e.target.value)}
-              className="w-full p-3 bg-[#FFF5FA] dark:bg-[#1D173A] border border-gray-600 rounded-xl text-xs text-white font-mono focus:outline-hidden focus:border-pink-500"
-            />
+
+            <div>
+              <label className={labelCls}>Header Announcement Ticker Text</label>
+              <textarea
+                rows={3}
+                value={cms.announcementText}
+                onChange={(e) => updateField('announcementText', e.target.value)}
+                className={inputCls}
+              />
+            </div>
           </div>
 
-          <button
-            onClick={handleSaveSettings}
-            className="w-full py-3.5 bg-[#3B82F6] hover:bg-blue-600 text-white font-extrabold text-xs rounded-xl shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-colors"
-          >
-            <Save className="w-4 h-4" /> Save All Store Settings
-          </button>
+          {/* Social Media Links */}
+          <div className={`${cardCls} lg:col-span-2`}>
+            <h3 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-[#2C2358] pb-3">
+              <Share2 className="w-4 h-4 text-purple-500" /> Storefront Social Media Links
+            </h3>
 
-        </div>
-
-      </div>
-
-      {/* System Data Health & Real-Time Firestore Synchronization Panel */}
-      <DataHealthPanel />
-
-    </div>
-  );
-};
-
-const DataHealthPanel: React.FC = () => {
-  const [healthData, setHealthData] = useState<{
-    productsCloud: number;
-    ordersCloud: number;
-    customersCloud: number;
-    loading: boolean;
-  }>({ productsCloud: 0, ordersCloud: 0, customersCloud: 0, loading: true });
-
-  const refreshHealth = async () => {
-    setHealthData((prev) => ({ ...prev, loading: true }));
-    try {
-      const [prods, ords, custs] = await Promise.all([
-        firebaseCloudDb.getCollection('products'),
-        firebaseCloudDb.getCollection('orders'),
-        firebaseCloudDb.getCollection('customer_users'),
-      ]);
-
-      setHealthData({
-        productsCloud: (prods || []).filter((p) => !p.isDeleted).length,
-        ordersCloud: (ords || []).filter((o) => !o.isDeleted).length,
-        customersCloud: (custs || []).length,
-        loading: false,
-      });
-    } catch (e) {
-      setHealthData((prev) => ({ ...prev, loading: false }));
-    }
-  };
-
-  useEffect(() => {
-    refreshHealth();
-  }, []);
-
-  return (
-    <div className="p-6 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 shadow-xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-extrabold text-base text-[#160E4B] dark:text-white flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            Cloud Firestore Data Health & Real-Time Sync Status
-          </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Side-by-side comparison of Cloud Firestore DB documents vs active memory state.
-          </p>
-        </div>
-
-        <button
-          onClick={refreshHealth}
-          className="px-3 py-1.5 bg-[#FFF5FA] dark:bg-[#1D173A] hover:bg-[#262E4A] text-xs font-bold text-slate-200 rounded-lg border border-slate-700 transition-colors cursor-pointer"
-        >
-          {healthData.loading ? 'Auditing...' : '🔄 Re-Audit DB'}
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-        <div className="p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl border border-slate-700/60 space-y-1">
-          <span className="text-[11px] font-bold text-slate-400 uppercase">Products Collection</span>
-          <div className="flex items-baseline justify-between pt-1">
-            <span className="text-sm text-slate-300 font-medium">Cloud Firestore Live:</span>
-            <span className="text-lg font-extrabold text-emerald-400 font-mono">
-              {healthData.loading ? '...' : healthData.productsCloud}
-            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Facebook URL</label>
+                <input
+                  type="url"
+                  value={cms.facebookUrl}
+                  onChange={(e) => updateField('facebookUrl', e.target.value)}
+                  placeholder="https://facebook.com/yourpage"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Instagram URL</label>
+                <input
+                  type="url"
+                  value={cms.instagramUrl}
+                  onChange={(e) => updateField('instagramUrl', e.target.value)}
+                  placeholder="https://instagram.com/yourprofile"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Twitter / X URL</label>
+                <input
+                  type="url"
+                  value={cms.twitterUrl}
+                  onChange={(e) => updateField('twitterUrl', e.target.value)}
+                  placeholder="https://twitter.com/yourhandle"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>LinkedIn URL</label>
+                <input
+                  type="url"
+                  value={cms.linkedinUrl}
+                  onChange={(e) => updateField('linkedinUrl', e.target.value)}
+                  placeholder="https://linkedin.com/company/yourcompany"
+                  className={inputCls}
+                />
+              </div>
+            </div>
           </div>
         </div>
+      )}
 
-        <div className="p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl border border-slate-700/60 space-y-1">
-          <span className="text-[11px] font-bold text-slate-400 uppercase">Orders Collection</span>
-          <div className="flex items-baseline justify-between pt-1">
-            <span className="text-sm text-slate-300 font-medium">Cloud Firestore Live:</span>
-            <span className="text-lg font-extrabold text-blue-400 font-mono">
-              {healthData.loading ? '...' : healthData.ordersCloud}
-            </span>
+      {/* TAB 2: HOMEPAGE HERO, CONTACT DETAILS, ABOUT & CONTACT COPY */}
+      {subTab === 'pages' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Contact Details & Business Address */}
+          <div className={cardCls}>
+            <h3 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-[#2C2358] pb-3">
+              <Phone className="w-4 h-4 text-emerald-500" /> Contact Details &amp; Address
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Support Phone / WhatsApp</label>
+                <input
+                  type="text"
+                  value={cms.contactPhone}
+                  onChange={(e) => updateField('contactPhone', e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Support Email</label>
+                <input
+                  type="email"
+                  value={cms.contactEmail}
+                  onChange={(e) => updateField('contactEmail', e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={labelCls}>Business Address</label>
+              <textarea
+                rows={2}
+                value={cms.businessAddress}
+                onChange={(e) => updateField('businessAddress', e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Business Hours</label>
+              <input
+                type="text"
+                value={cms.businessHours}
+                onChange={(e) => updateField('businessHours', e.target.value)}
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          {/* Homepage Hero */}
+          <div className={cardCls}>
+            <h3 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-[#2C2358] pb-3">
+              <ImageIcon className="w-4 h-4 text-[#F82BA9]" /> Homepage Hero Section
+            </h3>
+
+            <div>
+              <label className={labelCls}>Hero Badge / Eyebrow</label>
+              <input
+                type="text"
+                value={cms.heroEyebrow}
+                onChange={(e) => updateField('heroEyebrow', e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Hero Headline</label>
+              <input
+                type="text"
+                value={cms.heroTitle}
+                onChange={(e) => updateField('heroTitle', e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Hero Subtitle</label>
+              <textarea
+                rows={2}
+                value={cms.heroSubtitle}
+                onChange={(e) => updateField('heroSubtitle', e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Hero Image URL or Upload</label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={cms.heroImageUrl}
+                  onChange={(e) => updateField('heroImageUrl', e.target.value)}
+                  placeholder="Optional custom hero image URL"
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  onClick={() => heroInputRef.current?.click()}
+                  className="px-3 py-2 bg-[#FEEDF7] dark:bg-[#241B52] hover:bg-pink-100 dark:hover:bg-[#342A68] text-[#F82BA9] dark:text-pink-300 border border-[#F3D5E8] dark:border-[#342A68] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" /> Upload
+                </button>
+                <input
+                  ref={heroInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleImageFileUpload(e, 'heroImageUrl')}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* About Us Content */}
+          <div className={cardCls}>
+            <h3 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-[#2C2358] pb-3">
+              <FileText className="w-4 h-4 text-purple-500" /> About Us Page Content
+            </h3>
+
+            <div>
+              <label className={labelCls}>About Heading</label>
+              <input
+                type="text"
+                value={cms.aboutHeading}
+                onChange={(e) => updateField('aboutHeading', e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>About Story</label>
+              <textarea
+                rows={4}
+                value={cms.aboutStory}
+                onChange={(e) => updateField('aboutStory', e.target.value)}
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          {/* Contact Us Content */}
+          <div className={cardCls}>
+            <h3 className="font-bold text-sm text-[#160E4B] dark:text-white flex items-center gap-2 border-b border-[#F3D5E8] dark:border-[#2C2358] pb-3">
+              <Phone className="w-4 h-4 text-[#F82BA9]" /> Contact Us Page Content
+            </h3>
+
+            <div>
+              <label className={labelCls}>Contact Heading</label>
+              <input
+                type="text"
+                value={cms.contactHeading}
+                onChange={(e) => updateField('contactHeading', e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Contact Intro Text</label>
+              <textarea
+                rows={4}
+                value={cms.contactIntro}
+                onChange={(e) => updateField('contactIntro', e.target.value)}
+                className={inputCls}
+              />
+            </div>
           </div>
         </div>
+      )}
 
-        <div className="p-4 bg-[#FFF5FA] dark:bg-[#1D173A] rounded-xl border border-slate-700/60 space-y-1">
-          <span className="text-[11px] font-bold text-slate-400 uppercase">Registered Customers</span>
-          <div className="flex items-baseline justify-between pt-1">
-            <span className="text-sm text-slate-300 font-medium">Cloud Firestore Live:</span>
-            <span className="text-lg font-extrabold text-purple-400 font-mono">
-              {healthData.loading ? '...' : healthData.customersCloud}
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* TAB 3: EMBEDDED BANNERS MANAGER */}
+      {subTab === 'banners' && <AdminCMSManager />}
     </div>
   );
 };

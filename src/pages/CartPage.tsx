@@ -140,16 +140,38 @@ export const CartPage: React.FC<CartPageProps> = ({
                         const isImage =
                           typeof v === 'string' &&
                           (v.startsWith('data:image') || v.startsWith('http://') || v.startsWith('https://'));
-                        const cleanKey = k
-                          .replace(/([A-Z])/g, ' $1')
-                          .replace(/[-_]/g, ' ')
-                          .replace(/^./, (str) => str.toUpperCase())
-                          .trim();
+
+                        // Resolve human-readable field label from product's textZones / photoSlots / template
+                        const allTextZones = [
+                          ...(item.product?.textZones || []),
+                          ...((item.product as any)?.frameTemplate?.textZones || []),
+                          ...((item.product as any)?.universalTemplateConfig?.textZones || []),
+                        ];
+                        const allPhotoSlots = [
+                          ...(item.product?.photoSlots || []),
+                          ...((item.product as any)?.frameTemplate?.photoSlots || []),
+                          ...((item.product as any)?.universalTemplateConfig?.photoSlots || []),
+                        ];
+                        const matchedZone = allTextZones.find((z: any) => z && z.id === k);
+                        const matchedSlot = allPhotoSlots.find((s: any) => s && s.id === k);
+                        const rawLabel =
+                          matchedZone?.visibility?.userLabel ||
+                          matchedZone?.label ||
+                          matchedSlot?.visibility?.userLabel ||
+                          matchedSlot?.label;
+                        const cleanKey =
+                          rawLabel ||
+                          k
+                            .replace(/^(zone|slot)-[a-z0-9]+-\d+$/i, isImage ? 'Photo' : 'Custom Text')
+                            .replace(/([A-Z])/g, ' $1')
+                            .replace(/[-_]/g, ' ')
+                            .replace(/^./, (str) => str.toUpperCase())
+                            .trim();
 
                         if (isImage) {
                           return (
                             <div key={k} className="flex items-center gap-1.5 text-[#160E4B]">
-                              <span className="font-semibold">{cleanKey}:</span>
+                              <span className="font-semibold text-slate-600">{cleanKey}:</span>
                               <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px] rounded-sm inline-flex items-center gap-1">
                                 <CheckCircle2 className="w-3 h-3" /> Uploaded
                               </span>

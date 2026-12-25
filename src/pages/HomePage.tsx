@@ -235,8 +235,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectProduct, onNavigate 
                   onClick={() => onNavigate('catalog', cat.slug)}
                   className="group bg-white rounded-[22px] border-2 border-transparent hover:border-[#F82BA9] shadow-[0_6px_24px_rgba(22,14,75,0.08)] hover:shadow-[0_20px_40px_rgba(248,43,169,0.22)] hover:-translate-y-1.5 transition-all duration-300 overflow-hidden cursor-pointer flex flex-col justify-between"
                 >
-                  {/* Wavy Image Header */}
-                  <div className="relative h-60 w-full bg-[#FEEDF7] overflow-hidden">
+                  {/* Full-Frame Image Showcase (shows entire frame from top to bottom without cropping) */}
+                  <div className="relative h-72 sm:h-80 w-full bg-[#FFF5FA] overflow-hidden flex items-center justify-center p-4">
                     <span className="absolute top-3.5 left-3.5 z-20 px-3 py-1 bg-[#F82BA9] text-white text-[11px] font-bold rounded-full shadow-md">
                       Starts at Rs. 699
                     </span>
@@ -245,14 +245,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectProduct, onNavigate 
                       <Gift className="w-4 h-4" />
                     </div>
 
-                    <div className="w-full h-full a1-wave-mask overflow-hidden">
-                      <img
-                        src={catImage}
-                        alt={cat.name}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                        loading="lazy"
-                      />
-                    </div>
+                    <img
+                      src={catImage}
+                      alt={cat.name}
+                      draggable={false}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="max-w-full max-h-full w-auto h-auto object-contain rounded-lg shadow-sm group-hover:scale-105 transition-transform duration-500 select-none"
+                      loading="lazy"
+                    />
                   </div>
 
                   {/* Card Body */}

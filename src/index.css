@@ -311,6 +311,14 @@ html.dark tbody tr:hover {
   animation: fadeIn 0.25s ease-out forwards;
 }
 
+/* Hide copyright-protected previews when printing or exporting page to PDF */
+@media print {
+  .a1-protected-preview {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+
 /* Warm Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
