@@ -673,7 +673,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             {/* Live Customized Frame Thumbnail Render */}
             {activeItem && (
               <div className="space-y-4">
-                <div className="w-full max-w-[260px] mx-auto">
+                <div
+                  onContextMenu={(e) => e.preventDefault()}
+                  onDragStart={(e) => e.preventDefault()}
+                  className="w-full max-w-[260px] mx-auto select-none"
+                >
                   <LiveCustomizedFrameThumbnail item={activeItem} fontScale={0.55} />
                 </div>
 

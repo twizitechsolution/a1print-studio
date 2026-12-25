@@ -30,12 +30,15 @@ export const LiveCustomizedFrameThumbnail: React.FC<LiveCustomizedFrameThumbnail
   if (isCompiledPreview) {
     return (
       <div
-        className={`relative w-full aspect-[3/4.4] rounded-xs border-2 sm:border-4 border-black shadow-lg bg-white overflow-hidden ${className}`}
+        onContextMenu={(e) => e.preventDefault()}
+        onDragStart={(e) => e.preventDefault()}
+        className={`relative w-full aspect-[3/4.4] rounded-xs border-2 sm:border-4 border-black shadow-lg bg-white overflow-hidden select-none ${className}`}
       >
         <img
           src={rawCustomizedUrl}
           alt={product?.title || 'Customized Frame'}
-          className="w-full h-full object-cover"
+          draggable={false}
+          className="w-full h-full object-cover pointer-events-none select-none"
         />
       </div>
     );
@@ -61,13 +64,16 @@ export const LiveCustomizedFrameThumbnail: React.FC<LiveCustomizedFrameThumbnail
 
   return (
     <div
+      onContextMenu={(e) => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
       className={`relative w-full aspect-[3/4.4] rounded-xs border-4 sm:border-8 border-black shadow-xl bg-white overflow-hidden font-serif select-none ${className}`}
     >
       {/* Base Poster Background Image with onError Fallback Guard */}
       <img
         src={basePosterSrc}
         alt={product.title}
-        className="w-full h-full object-cover absolute inset-0 pointer-events-none"
+        draggable={false}
+        className="w-full h-full object-cover absolute inset-0 pointer-events-none select-none"
         onError={(e) => {
           e.currentTarget.src = 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=80';
         }}
@@ -100,7 +106,8 @@ export const LiveCustomizedFrameThumbnail: React.FC<LiveCustomizedFrameThumbnail
             <img
               src={photoSrc}
               alt={slot.label}
-              className="w-full h-full object-cover rounded-[inherit]"
+              draggable={false}
+              className="w-full h-full object-cover rounded-[inherit] pointer-events-none select-none"
             />
           </div>
         );

@@ -114,7 +114,11 @@ export const CartPage: React.FC<CartPageProps> = ({
               className="p-5 bg-white rounded-md border border-[#F3D5E8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5"
             >
               <div className="flex items-start gap-4">
-                <div className="w-20 h-24 shrink-0 rounded-sm overflow-hidden border border-[#F3D5E8] bg-[#FFF5FA]">
+                <div
+                  onContextMenu={(e) => e.preventDefault()}
+                  onDragStart={(e) => e.preventDefault()}
+                  className="w-20 h-24 shrink-0 rounded-sm overflow-hidden border border-[#F3D5E8] bg-[#FFF5FA] select-none"
+                >
                   <LiveCustomizedFrameThumbnail item={item} />
                 </div>
 
