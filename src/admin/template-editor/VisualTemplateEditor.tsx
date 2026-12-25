@@ -3219,28 +3219,16 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
                   </div>
                 </div>
 
-                {/* Auto Shrink To Fit Switch */}
+                {/* Auto Wrap Info Switch */}
                 <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="font-semibold text-slate-200">Auto-Shrink to Fit</div>
-                      <div className="text-[10px] text-slate-500">Dynamically reduces font size if text is long</div>
+                      <div className="font-semibold text-slate-200">Auto-Wrap Multi-Line Text</div>
+                      <div className="text-[10px] text-slate-500">Long text wraps to next line inside the box at fixed font size</div>
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={selectedZone.autoShrinkToFit !== false}
-                      onChange={(e) => {
-                        const next = {
-                          ...template,
-                          textZones: template.textZones.map((z) =>
-                            z.id === selectedZone.id ? { ...z, autoShrinkToFit: e.target.checked } : z
-                          ),
-                        };
-                        setTemplate(next);
-                        pushHistory(next);
-                      }}
-                      className="w-4 h-4 rounded text-cyan-600 cursor-pointer"
-                    />
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
+                      ON
+                    </span>
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-800/60">

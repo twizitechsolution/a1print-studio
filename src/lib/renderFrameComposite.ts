@@ -399,54 +399,73 @@ export async function renderFrameComposite(
           ctx.restore();
         };
 
-        const isMultiline =
-          zone.multiline === true ||
-          zone.type === 'message' ||
-          (zone.defaultValue && zone.defaultValue.length > 60);
+        // ALWAYS wrap long text into multiple lines inside the text box at the exact configured font size.
+        // Never shrink font size to cram text onto a single line (supports both Admin Editor & Customer Input).
+        ctx.font = `${effectiveStyle}${effectiveWeight} ${currentFontSize}px ${fontSpec.cssFamily}`;
 
-        if (!isMultiline) {
-          // SINGLE-LINE AUTO-FIT: Names, dates, times must never collide or wrap
-          ctx.font = `${effectiveStyle}${effectiveWeight} ${currentFontSize}px ${fontSpec.cssFamily}`;
-          let measuredW = ctx.measureText(String(val)).width;
+        const rawParagraphs = String(val).replace(/\r\n/g, '\n').split('\n');
+        const lines: string[] = [];
 
-          if (zone.autoShrinkToFit !== false && measuredW > maxAllowedW && maxAllowedW > 30) {
-            while (measuredW > maxAllowedW && currentFontSize > 12) {
-              currentFontSize = Math.max(12, Math.floor(currentFontSize * 0.94));
-              ctx.font = `${effectiveStyle}${effectiveWeight} ${currentFontSize}px ${fontSpec.cssFamily}`;
-              measuredW = ctx.measureText(String(val)).width;
+        const pushBrokenWord = (word: string) => {
+          let chunk = '';
+          for (const ch of word) {
+            const testChunk = chunk + ch;
+            if (ctx.measureText(testChunk).width > maxAllowedW && chunk) {
+              lines.push(chunk);
+              chunk = ch;
+            } else {
+              chunk = testChunk;
             }
           }
+          return chunk;
+        };
 
-          ctx.fillText(String(val), cx, cy);
-          drawUnderlineForLine(String(val), cx, cy, currentFontSize);
-        } else {
-          // MULTI-LINE WORD WRAPPING
-          ctx.font = `${effectiveStyle}${effectiveWeight} ${currentFontSize}px ${fontSpec.cssFamily}`;
-          const words = String(val).split(' ');
-          const lines: string[] = [];
+        for (const para of rawParagraphs) {
+          const trimmed = para.trim();
+          if (!trimmed) {
+            lines.push('');
+            continue;
+          }
+
+          const words = trimmed.split(/\s+/);
           let currentLine = '';
 
           for (const word of words) {
             const testLine = currentLine ? `${currentLine} ${word}` : word;
-            const metrics = ctx.measureText(testLine);
-            if (metrics.width > maxAllowedW && currentLine) {
-              lines.push(currentLine);
-              currentLine = word;
-            } else {
+            if (ctx.measureText(testLine).width <= maxAllowedW) {
               currentLine = testLine;
+            } else if (currentLine) {
+              lines.push(currentLine);
+              // If the single word itself exceeds the box width, break it cleanly by character
+              if (ctx.measureText(word).width > maxAllowedW) {
+                currentLine = pushBrokenWord(word);
+              } else {
+                currentLine = word;
+              }
+            } else {
+              // Single unbroken word wider than box
+              currentLine = pushBrokenWord(word);
             }
           }
-          if (currentLine) lines.push(currentLine);
 
-          const lineHeight = currentFontSize * 1.28;
-          const startY = cy - ((lines.length - 1) * lineHeight) / 2;
+          if (currentLine) {
+            lines.push(currentLine);
+          }
+        }
 
-          lines.forEach((line, idx) => {
-            const ly = startY + idx * lineHeight;
+        if (lines.length === 0) lines.push(String(val));
+
+        const lineHeight = currentFontSize * 1.24;
+        // Anchor line 1 near cy so extra wrapped lines flow downward (never climbing over icons above)
+        const startY = cy;
+
+        lines.forEach((line, idx) => {
+          const ly = startY + idx * lineHeight;
+          if (line) {
             ctx.fillText(line, cx, ly);
             drawUnderlineForLine(line, cx, ly, currentFontSize);
-          });
-        }
+          }
+        });
       }
 
       ctx.restore();
