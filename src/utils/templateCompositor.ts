@@ -425,11 +425,46 @@ export function drawCalendarGrid(
     const cellY = gridStartY + rowIdx * rowStep;
 
     if (d === selectedDayNum) {
-      ctx.fillStyle = '#EF4444';
-      ctx.fillText('❤️', cellX, cellY);
+      // Draw a crisp, large pure-red vector heart behind the highlighted date (matches print reference)
+      const hw = Math.max(numFontSize * 1.18, colStep * 0.48);
+      const hh = hw * 1.05;
+      const hx = cellX;
+      const hy = cellY - hh * 0.04;
+
+      ctx.save();
+      ctx.beginPath();
+      const topCurveHeight = hh * 0.34;
+      ctx.moveTo(hx, hy - hh * 0.16);
+      // Left lobe
+      ctx.bezierCurveTo(
+        hx, hy - hh * 0.56,
+        hx - hw * 0.96, hy - hh * 0.56,
+        hx - hw * 0.96, hy - hh * 0.12
+      );
+      ctx.bezierCurveTo(
+        hx - hw * 0.96, hy + topCurveHeight * 0.65,
+        hx - hw * 0.42, hy + hh * 0.34,
+        hx, hy + hh * 0.56
+      );
+      // Right lobe
+      ctx.bezierCurveTo(
+        hx + hw * 0.42, hy + hh * 0.34,
+        hx + hw * 0.96, hy + topCurveHeight * 0.65,
+        hx + hw * 0.96, hy - hh * 0.12
+      );
+      ctx.bezierCurveTo(
+        hx + hw * 0.96, hy - hh * 0.56,
+        hx, hy - hh * 0.56,
+        hx, hy - hh * 0.16
+      );
+      ctx.closePath();
+      ctx.fillStyle = '#E60023';
+      ctx.fill();
+      ctx.restore();
+
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = `bold ${Math.round(numFontSize * 0.85)}px sans-serif`;
-      ctx.fillText(d.toString(), cellX, cellY);
+      ctx.font = `bold ${Math.round(numFontSize * 0.94)}px sans-serif`;
+      ctx.fillText(d.toString(), cellX, cellY + numFontSize * 0.02);
       ctx.fillStyle = color;
       ctx.font = `bold ${numFontSize}px sans-serif`;
     } else {

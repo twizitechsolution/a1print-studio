@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Product } from '../types';
 import { useCartStore, DEFAULT_CATEGORIES } from '../store/useCartStore';
-import { ProductCard } from '../components/catalog/ProductCard';
+import { ProductCard, getProductOrientation } from '../components/catalog/ProductCard';
 import { ProductsInMotionReel } from '../components/home/ProductsInMotionReel';
 import { DeliveryPincodeChecker } from '../components/cart/DeliveryPincodeChecker';
 import {
@@ -42,10 +42,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectProduct, onNavigate 
   const safeProducts =
     products && products.length > 0 ? products.filter((p) => p && !p.isDeleted) : [];
 
-  const newArrivals = safeProducts.slice(0, 4);
-  const trendingProducts = safeProducts
+  // Homepage displays Portrait products only for a clean, uniform gallery layout
+  const portraitProducts = safeProducts.filter((p) => getProductOrientation(p) === 'portrait');
+  const newArrivals = portraitProducts.slice(0, 4);
+  const trendingProducts = portraitProducts
     .filter((p) => p.bestseller)
-    .concat(safeProducts.filter((p) => !p.bestseller))
+    .concat(portraitProducts.filter((p) => !p.bestseller))
     .slice(0, 4);
 
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);

@@ -107,10 +107,15 @@ export const InteractiveCalendarZone: React.FC<InteractiveCalendarZoneProps> = (
             >
               {isSelected ? (
                 <div className="relative flex items-center justify-center w-full h-full">
-                  <span className="text-red-500 font-extrabold text-[1.4em] absolute inset-0 flex items-center justify-center animate-pulse">
-                    ❤️
-                  </span>
-                  <span className="relative z-10 text-white font-black text-[0.8em] drop-shadow-xs">
+                  <svg
+                    viewBox="0 0 24 22"
+                    className="w-[2.1em] h-[2.1em] absolute pointer-events-none drop-shadow-xs"
+                    fill="#E60023"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                  </svg>
+                  <span className="relative z-10 text-white font-black text-[0.88em] leading-none">
                     {dayNum}
                   </span>
                 </div>

@@ -904,7 +904,7 @@ export const UniversalFrameCustomizer: React.FC<UniversalFrameCustomizerProps> =
                           </span>
                           {uploadedUrl ? (
                             <span className="text-[10px] font-bold text-emerald-600 block">
-                              Uploaded (High Quality)
+                              Uploaded
                             </span>
                           ) : slot.defaultPhotoUrl ? (
                             <span className="text-[10px] font-medium text-slate-400 block">
