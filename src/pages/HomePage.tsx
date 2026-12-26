@@ -3,6 +3,7 @@ import { Product } from '../types';
 import { useCartStore, DEFAULT_CATEGORIES } from '../store/useCartStore';
 import { ProductCard, getProductOrientation } from '../components/catalog/ProductCard';
 import { ProductsInMotionReel } from '../components/home/ProductsInMotionReel';
+import { GoogleReviewsCarousel } from '../components/home/GoogleReviewsCarousel';
 import { DeliveryPincodeChecker } from '../components/cart/DeliveryPincodeChecker';
 import {
   ArrowRight,
@@ -532,6 +533,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectProduct, onNavigate 
           </div>
         </div>
       </section>
+
+      {/* 8.5 GOOGLE REVIEWS AUTO-SCROLLING CAROUSEL */}
+      <GoogleReviewsCarousel />
 
       {/* 9. FAQ ACCORDION */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">

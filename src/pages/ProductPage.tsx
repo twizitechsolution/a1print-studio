@@ -3,7 +3,14 @@ import { Product } from '../types';
 import { UniversalFrameCustomizer } from '../components/customizer/UniversalFrameCustomizer';
 import { UniversalFrameTemplate } from '../types/template';
 import { firebaseCloudDb, uploadOrderArtwork } from '../config/firebase';
-import { Star, ShieldCheck, Truck, Heart, Award, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Star, ShieldCheck, Truck, Heart, Award, CheckCircle2, ChevronRight, Upload, X, Loader2, Image as ImageIcon, Video } from 'lucide-react';
+import {
+  CustomerReview,
+  getLocalReviews,
+  loadReviewsFromCloud,
+  submitCustomerReview,
+  uploadReviewMedia,
+} from '../utils/reviewsStore';
 
 interface ProductPageProps {
   product: Product;
@@ -46,59 +53,102 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const [newReviewAuthor, setNewReviewAuthor] = useState('');
   const [newReviewComment, setNewReviewComment] = useState('');
   const [newReviewRating, setNewReviewRating] = useState(5);
+  const [reviewMediaFile, setReviewMediaFile] = useState<File | null>(null);
+  const [reviewMediaPreview, setReviewMediaPreview] = useState<string | null>(null);
+  const [reviewMediaType, setReviewMediaType] = useState<'image' | 'video' | null>(null);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
-  // Customer Reviews List state
-  const [reviewsList, setReviewsList] = useState([
-    {
-      id: 'rev-1',
-      author: 'Pooja Verma',
-      rating: 5,
-      date: '12 Feb 2026',
-      city: 'Delhi',
-      comment: 'Absolutely stunning frame quality! The photo cutout and text details were so crisp. Loved the bubble wrapped safe delivery.',
-      verified: true,
-    },
-    {
-      id: 'rev-2',
-      author: 'Rahul Mishra',
-      rating: 5,
-      date: '08 Feb 2026',
-      city: 'Mumbai',
-      comment: 'Ordered for my newborn daughter birth announcement. Very easy live customization and quick dispatch.',
-      verified: true,
-    },
-    {
-      id: 'rev-3',
-      author: 'Suman Roy',
-      rating: 5,
-      date: '28 Jan 2026',
-      city: 'Kolkata',
-      comment: 'The acrylic glass look gives such a luxury premium feel. Highly recommended gift item!',
-      verified: true,
-    },
-  ]);
+  // Load approved reviews from Cloud Firestore (synced across devices)
+  const [approvedReviews, setApprovedReviews] = useState<CustomerReview[]>(() =>
+    getLocalReviews().filter(
+      (r) => r.status === 'approved' && (!r.productId || r.productId === product.id)
+    )
+  );
 
-  const handleAddReview = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newReviewAuthor || !newReviewComment) return;
+  useEffect(() => {
+    let isMounted = true;
+    const filterForProduct = (all: CustomerReview[]) =>
+      all.filter((r) => r.status === 'approved' && (!r.productId || r.productId === product.id));
 
-    const newRev = {
-      id: `rev-${Date.now()}`,
-      author: newReviewAuthor,
-      rating: newReviewRating,
-      date: 'Just now',
-      city: 'Verified Buyer',
-      comment: newReviewComment,
-      verified: true,
+    loadReviewsFromCloud().then((all) => {
+      if (isMounted) setApprovedReviews(filterForProduct(all));
+    });
+
+    const onUpdate = () => {
+      setApprovedReviews(filterForProduct(getLocalReviews()));
     };
+    window.addEventListener('a1print:reviews-updated', onUpdate);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('a1print:reviews-updated', onUpdate);
+    };
+  }, [product.id]);
 
-    setReviewsList([newRev, ...reviewsList]);
-    setNewReviewAuthor('');
-    setNewReviewComment('');
-    setReviewSubmitted(true);
-    setTimeout(() => setReviewSubmitted(false), 4000);
+  const handleReviewFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setReviewError('Please choose a photo or video smaller than 25 MB.');
+      return;
+    }
+    setReviewError(null);
+    setReviewMediaFile(file);
+    setReviewMediaType(file.type.startsWith('video/') ? 'video' : 'image');
+    setReviewMediaPreview(URL.createObjectURL(file));
   };
+
+  const clearReviewMedia = () => {
+    if (reviewMediaPreview) URL.revokeObjectURL(reviewMediaPreview);
+    setReviewMediaFile(null);
+    setReviewMediaPreview(null);
+    setReviewMediaType(null);
+  };
+
+  const handleAddReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newReviewAuthor.trim() || !newReviewComment.trim()) return;
+
+    setIsSubmittingReview(true);
+    setReviewError(null);
+    try {
+      let mediaUrl: string | undefined;
+      let mediaType: 'image' | 'video' | undefined;
+
+      if (reviewMediaFile) {
+        const uploaded = await uploadReviewMedia(reviewMediaFile);
+        mediaUrl = uploaded.url;
+        mediaType = uploaded.mediaType;
+      }
+
+      await submitCustomerReview({
+        productId: product.id,
+        productTitle: product.title,
+        author: newReviewAuthor.trim(),
+        city: 'Verified Customer',
+        rating: newReviewRating,
+        comment: newReviewComment.trim(),
+        verified: true,
+        mediaUrl,
+        mediaType,
+        source: 'website',
+      });
+
+      setNewReviewAuthor('');
+      setNewReviewComment('');
+      setNewReviewRating(5);
+      clearReviewMedia();
+      setReviewSubmitted(true);
+      setTimeout(() => setReviewSubmitted(false), 6000);
+    } catch (err: any) {
+      setReviewError(err?.message || 'Could not submit review. Please try again.');
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
+  const reviewsList = approvedReviews;
 
   // Safe sizes & frames fallbacks so product.sizes is never undefined
   const safeSizes = (product.sizes && product.sizes.length > 0) ? product.sizes : [
@@ -349,8 +399,31 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   </div>
 
                   <p className="text-gray-700 pt-1 leading-relaxed">{rev.comment}</p>
+
+                  {rev.mediaUrl && (
+                    <div className="pt-2">
+                      {rev.mediaType === 'video' ? (
+                        <video
+                          src={rev.mediaUrl}
+                          controls
+                          className="max-h-64 rounded-xl border border-gray-200 bg-black"
+                        />
+                      ) : (
+                        <img
+                          src={rev.mediaUrl}
+                          alt={`Photo by ${rev.author}`}
+                          className="max-h-64 rounded-xl border border-gray-200 object-contain bg-[#FFF5FA]"
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
+              {reviewsList.length === 0 && (
+                <div className="p-6 text-center bg-gray-50 rounded-2xl border border-dashed border-gray-300 text-xs text-gray-500">
+                  No approved reviews for this product yet. Be the first to share a photo or video review!
+                </div>
+              )}
             </div>
 
             {/* Write a Review Form */}
@@ -359,7 +432,13 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
               {reviewSubmitted && (
                 <div className="p-3 bg-emerald-500/10 text-emerald-700 font-bold rounded-xl border border-emerald-200">
-                  Thank you! Your customer review has been posted successfully.
+                  Thank you! Your review has been submitted and will appear after admin approval.
+                </div>
+              )}
+
+              {reviewError && (
+                <div className="p-3 bg-rose-50 text-rose-700 font-bold rounded-xl border border-rose-200">
+                  {reviewError}
                 </div>
               )}
 
@@ -402,11 +481,53 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 />
               </div>
 
+              {/* Photo / Video Upload for Review */}
+              <div className="space-y-2">
+                <label className="font-bold text-gray-700 block">
+                  Upload Photo or Video (optional) :
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="px-4 py-2.5 bg-white hover:bg-[#FFF5FA] border border-dashed border-[#F82BA9]/60 text-[#160E4B] rounded-xl font-bold inline-flex items-center gap-2 cursor-pointer transition-colors">
+                    <Upload className="w-4 h-4 text-[#F82BA9]" />
+                    <span>Choose Photo / Video</span>
+                    <input
+                      type="file"
+                      accept="image/*,video/*"
+                      onChange={handleReviewFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                  <span className="text-[11px] text-gray-500 inline-flex items-center gap-1">
+                    <ImageIcon className="w-3.5 h-3.5" /> JPG, PNG or <Video className="w-3.5 h-3.5" /> MP4 (max 25 MB)
+                  </span>
+                </div>
+
+                {reviewMediaPreview && (
+                  <div className="relative inline-block mt-2 rounded-xl overflow-hidden border border-gray-300 bg-white">
+                    {reviewMediaType === 'video' ? (
+                      <video src={reviewMediaPreview} controls className="max-h-44 bg-black" />
+                    ) : (
+                      <img src={reviewMediaPreview} alt="Review upload preview" className="max-h-44 object-contain" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={clearReviewMedia}
+                      className="absolute top-1.5 right-1.5 p-1 bg-black/70 text-white rounded-full hover:bg-rose-600 cursor-pointer"
+                      title="Remove file"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="submit"
-                className="px-6 py-3 bg-[#160E4B] hover:bg-[#2F2478] text-white font-bold rounded-xl shadow-md transition-colors cursor-pointer"
+                disabled={isSubmittingReview}
+                className="px-6 py-3 bg-[#160E4B] hover:bg-[#2F2478] disabled:opacity-60 text-white font-bold rounded-xl shadow-md transition-colors cursor-pointer inline-flex items-center gap-2"
               >
-                Submit Review
+                {isSubmittingReview && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{isSubmittingReview ? 'Submitting Review...' : 'Submit Review'}</span>
               </button>
             </form>
 

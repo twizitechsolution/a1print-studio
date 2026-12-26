@@ -13,6 +13,7 @@ import { AdminCatalogManager } from '../../components/admin/AdminCatalogManager'
 import { AdminProductPageEditor } from '../../components/admin/AdminProductPageEditor';
 import { AdminTemplateEditor } from './AdminTemplateEditor';
 import { AdminStoreSettings } from '../../components/admin/AdminStoreSettings';
+import { AdminReviewManager } from '../../components/admin/AdminReviewManager';
 import { AdminCustomFieldsManager } from '../../components/admin/AdminCustomFieldsManager';
 import { AdminCouponManager } from '../../components/admin/AdminCouponManager';
 import { AdminShippingManager } from '../../components/admin/AdminShippingManager';
@@ -75,6 +76,7 @@ export type AdminTab =
   | 'reports'
   | 'notifications'
   | 'cms'
+  | 'reviews'
   | 'settings'
   | 'users';
 
@@ -206,6 +208,7 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
           'reports',
           'notifications',
           'cms',
+          'reviews',
           'settings',
           'users',
         ]
@@ -244,6 +247,7 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
       items: [
         { id: 'coupons' as AdminTab, label: 'Coupons & Discounts', icon: Tag },
         { id: 'notifications' as AdminTab, label: 'WhatsApp Desk', icon: Bell },
+        { id: 'reviews' as AdminTab, label: 'Customer Reviews', icon: MessageSquare },
         { id: 'cms' as AdminTab, label: 'Store CMS', icon: Sparkles },
       ],
     },
@@ -621,6 +625,9 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
 
           {/* Unified Module 12: Store CMS (Brand, Logo, Pages, Contact, Social, Shipping/COD & Banners) */}
           {(activeTab === 'cms' || activeTab === 'settings') && <AdminStoreSettings />}
+
+          {/* Module 12.5: Customer Reviews & Google Reviews */}
+          {activeTab === 'reviews' && <AdminReviewManager />}
 
           {/* Module 14: User & Role Access Control */}
           {activeTab === 'users' && <AdminUserRoleManager />}
