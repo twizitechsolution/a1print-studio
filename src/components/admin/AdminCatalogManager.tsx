@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Product } from '../../types';
 import { useCartStore } from '../../store/useCartStore';
-import { Tag, Plus, Edit2, Trash2, Flame, Sliders, FolderPlus, History, RotateCcw, Package, ChevronLeft, ChevronRight, RefreshCw, Wand2, Copy } from 'lucide-react';
+import { Tag, Plus, Edit2, Trash2, Flame, Sliders, FolderPlus, History, RotateCcw, Package, ChevronLeft, ChevronRight, RefreshCw, Wand2, Copy, X, ZoomIn } from 'lucide-react';
 import { firebaseCloudDb } from '../../config/firebase';
 import { AdminProductListingModal } from './AdminProductListingModal';
 import { AdminCategoryManager } from './AdminCategoryManager';
@@ -50,6 +50,7 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isRecycleBinOpen, setIsRecycleBinOpen] = useState(false);
   const [selectedStockProduct, setSelectedStockProduct] = useState<Product | null>(null);
+  const [zoomedProduct, setZoomedProduct] = useState<Product | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -347,12 +348,12 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
             <table className="w-full text-left text-xs">
               <thead className="dark:bg-zinc-900 bg-slate-100 dark:text-zinc-400 text-slate-600 text-[11px] font-medium uppercase tracking-wider border-b dark:border-zinc-800 border-slate-200">
                 <tr>
-                  <th className="p-3.5">Poster</th>
-                  <th className="p-3.5">Product Title &amp; ID</th>
-                  <th className="p-3.5">Category</th>
-                  <th className="p-3.5">Price</th>
-                  <th className="p-3.5">Inventory Stock</th>
-                  <th className="p-3.5 text-left">Actions</th>
+                  <th className="px-5 py-3.5 w-[88px]">Poster</th>
+                  <th className="px-5 py-3.5">Product Title &amp; ID</th>
+                  <th className="px-5 py-3.5">Category</th>
+                  <th className="px-5 py-3.5">Price</th>
+                  <th className="px-5 py-3.5">Inventory Stock</th>
+                  <th className="px-5 py-3.5 text-left">Actions</th>
                 </tr>
               </thead>
             <tbody className="divide-y dark:divide-zinc-800/60 divide-slate-200 font-medium">
@@ -373,16 +374,24 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
 
                 return (
                   <tr key={product.id} className="dark:hover:bg-zinc-900/60 hover:bg-slate-50 transition-colors dark:text-zinc-200 text-slate-800">
-                    <td className="p-3.5">
-                      <div className="w-10 h-14 rounded-md overflow-hidden border dark:border-zinc-800 border-slate-200 bg-slate-100 shrink-0">
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        onClick={() => setZoomedProduct(product)}
+                        title="Click to zoom preview"
+                        className="group relative w-12 h-16 rounded-lg overflow-hidden border dark:border-zinc-700 border-pink-200 bg-slate-100 shrink-0 cursor-zoom-in block hover:ring-2 hover:ring-[#F82BA9] transition-all"
+                      >
                         <ProductFrameDisplay
                           product={product}
-                          className="!border-0 !shadow-none !rounded-md w-full h-full"
+                          className="!border-0 !shadow-none !rounded-md w-full h-full pointer-events-none"
                         />
-                      </div>
+                        <span className="absolute inset-0 bg-black/0 group-hover:bg-black/35 flex items-center justify-center transition-colors">
+                          <ZoomIn className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </span>
+                      </button>
                     </td>
 
-                    <td className="p-3.5">
+                    <td className="px-5 py-4">
                       <div className="space-y-1">
                         <h4 className="font-semibold dark:text-zinc-100 text-slate-900 text-xs">{product.title}</h4>
                         <div className="flex items-center gap-2">
@@ -399,14 +408,14 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                       </div>
                     </td>
 
-                    <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-md dark:bg-zinc-950 bg-slate-100 dark:text-zinc-300 text-slate-700 font-medium text-[11px] border dark:border-zinc-800 border-slate-200 inline-block">
+                    <td className="px-5 py-4">
+                      <span className="px-2.5 py-1 rounded-md dark:bg-zinc-950 bg-slate-100 dark:text-zinc-300 text-slate-700 font-medium text-[11px] border dark:border-zinc-800 border-slate-200 inline-block">
                         {catName}
                       </span>
                     </td>
 
-                    <td className="p-4">
-                      <div className="font-extrabold text-emerald-400 text-sm">
+                    <td className="px-5 py-4 whitespace-nowrap">
+                      <div className="font-extrabold text-emerald-500 dark:text-emerald-400 text-sm">
                         ₹{priceVal}.00
                       </div>
                       {origVal && (
@@ -417,10 +426,10 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                     </td>
 
                     {/* Stock Inventory & Log Column */}
-                    <td className="p-4">
-                      <div className="flex items-center gap-2">
+                    <td className="px-5 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2.5">
                         <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${
-                          stockQty > 10 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          stockQty > 10 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-500 dark:text-rose-400 border border-rose-500/20'
                         }`}>
                           {stockQty} Units
                         </span>
@@ -435,8 +444,8 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                       </div>
                     </td>
 
-                    <td className="p-3.5 text-left whitespace-nowrap">
-                      <div className="flex items-center justify-start gap-2 flex-nowrap">
+                    <td className="px-5 py-4 text-left whitespace-nowrap">
+                      <div className="flex items-center justify-start gap-2.5 flex-nowrap">
                         {viewMode === 'recycleBin' ? (
                           <>
                             <button
@@ -608,6 +617,44 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
         }
         onUpdateStock={updateStockQuantity}
       />
+
+      {/* Click-to-Zoom Frame Lightbox Modal */}
+      {zoomedProduct && (
+        <div
+          onClick={() => setZoomedProduct(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs font-jost animate-fadeIn"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative bg-white dark:bg-[#161033] rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl border border-[#F3D5E8] dark:border-[#2C2358] space-y-4"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#F3D5E8] dark:border-[#2C2358] pb-3">
+              <div className="min-w-0">
+                <h3 className="font-playfair font-bold text-lg text-[#160E4B] dark:text-white truncate">
+                  {zoomedProduct.title}
+                </h3>
+                <p className="text-xs text-[#54595F] dark:text-slate-400">
+                  #{getShortProductId(zoomedProduct)} • {zoomedProduct.categoryLabel || zoomedProduct.category}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setZoomedProduct(null)}
+                aria-label="Close zoom preview"
+                className="p-2 rounded-full bg-[#FFF5FA] dark:bg-[#241B52] hover:bg-rose-100 dark:hover:bg-rose-500/20 text-[#160E4B] dark:text-white hover:text-rose-600 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="w-full max-h-[68vh] flex items-center justify-center bg-[#FFF5FA] dark:bg-[#140F30] rounded-2xl p-4 overflow-hidden">
+              <div className="w-full max-w-[340px] flex items-center justify-center">
+                <ProductFrameDisplay product={zoomedProduct} fitContainer />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

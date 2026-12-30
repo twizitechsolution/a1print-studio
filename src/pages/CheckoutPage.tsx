@@ -6,6 +6,7 @@ import { launchRazorpayCheckout } from '../services/razorpayService';
 import { InstantUPIGatewayModal } from '../components/cart/InstantUPIGatewayModal';
 import { ShieldCheck, Truck, CreditCard, Lock, Sparkles, Edit3, Loader2, UserPlus, LogIn, X, CheckCircle2, Zap, QrCode, MapPin } from 'lucide-react';
 import { INDIA_STATES, INDIA_STATES_AND_CITIES, normalizeIndianState } from '../data/indiaLocations';
+import { firebaseCloudDb } from '../config/firebase';
 
 interface CheckoutPageProps {
   items: CartItem[];
@@ -40,6 +41,63 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   const [fetchedCities, setFetchedCities] = useState<string[]>([]);
   const [isCustomCity, setIsCustomCity] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'Razorpay' | 'COD'>('Razorpay');
+  const [paymentEnabled, setPaymentEnabled] = useState<{ razorpay: boolean; cod: boolean }>(() => {
+    try {
+      const saved = localStorage.getItem('a1print_payment_methods');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          razorpay: typeof parsed.razorpayEnabled === 'boolean' ? parsed.razorpayEnabled : true,
+          cod: typeof parsed.codEnabled === 'boolean' ? parsed.codEnabled : true,
+        };
+      }
+    } catch {}
+    return { razorpay: true, cod: true };
+  });
+
+  React.useEffect(() => {
+    let active = true;
+    const applyAvailability = (rzp: boolean, cod: boolean) => {
+      if (!active) return;
+      setPaymentEnabled({ razorpay: rzp, cod });
+      setPaymentMethod((prev) => {
+        if (prev === 'Razorpay' && !rzp && cod) return 'COD';
+        if (prev === 'COD' && !cod && rzp) return 'Razorpay';
+        return prev;
+      });
+    };
+
+    firebaseCloudDb
+      .getCollection('store_settings')
+      .then((docs) => {
+        const doc = docs?.find((d: any) => d.id === 'payment_gateway');
+        if (doc) {
+          const rzp = typeof doc.razorpayEnabled === 'boolean' ? doc.razorpayEnabled : true;
+          const cod = typeof doc.codEnabled === 'boolean' ? doc.codEnabled : true;
+          applyAvailability(rzp, cod);
+          localStorage.setItem(
+            'a1print_payment_methods',
+            JSON.stringify({ razorpayEnabled: rzp, codEnabled: cod, codFee: doc.codFee ?? 0 })
+          );
+        }
+      })
+      .catch(() => {});
+
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail) {
+        applyAvailability(
+          typeof detail.razorpayEnabled === 'boolean' ? detail.razorpayEnabled : true,
+          typeof detail.codEnabled === 'boolean' ? detail.codEnabled : true
+        );
+      }
+    };
+    window.addEventListener('a1print:payment-settings-updated', onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('a1print:payment-settings-updated', onUpdated);
+    };
+  }, []);
 
   // Auto-fetch City, State & Country from India Post API whenever a 6-digit pincode is entered
   const fetchAddressFromPincode = async (rawPin: string) => {
@@ -613,6 +671,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             <div className="space-y-2">
               
               {/* Option 1: Prepaid (Razorpay Gateway) */}
+              {paymentEnabled.razorpay && (
               <label className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
                 paymentMethod === 'Razorpay' ? 'border-[#F82BA9] bg-[#FEEDF7]/40' : 'border-gray-200 hover:border-[#EBC2DC]'
               }`}>
@@ -634,8 +693,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 </div>
                 <CreditCard className="w-5 h-5 text-purple-600" />
               </label>
+              )}
 
               {/* Option 2: Cash on Delivery (COD) */}
+              {paymentEnabled.cod && (
               <label className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
                 paymentMethod === 'COD' ? 'border-[#F82BA9] bg-[#FEEDF7]/40' : 'border-gray-200 hover:border-[#EBC2DC]'
               }`}>
@@ -656,6 +717,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 </div>
                 <Truck className="w-5 h-5 text-emerald-600" />
               </label>
+              )}
+
+              {!paymentEnabled.razorpay && !paymentEnabled.cod && (
+                <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700">
+                  All payment methods are currently disabled. Please contact support to place your order.
+                </div>
+              )}
 
             </div>
           </div>

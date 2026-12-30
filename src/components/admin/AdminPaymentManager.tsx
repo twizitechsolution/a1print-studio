@@ -4,26 +4,49 @@ import { CreditCard, DollarSign, ShieldCheck, Key, Save, CheckCircle2, RefreshCw
 import { firebaseCloudDb } from '../../config/firebase';
 
 export const AdminPaymentManager: React.FC = () => {
-  const [methods, setMethods] = useState<PaymentSetting[]>([
-    {
-      id: 'p1',
-      name: 'Razorpay Payment Gateway (Cards, NetBanking, Wallets, UPI)',
-      provider: 'razorpay',
-      enabled: true,
-      extraFee: 0,
-      description: 'Instant online card, UPI, & netbanking gateway integration.',
-    },
-    {
-      id: 'p3',
-      name: 'Cash on Delivery (COD) with Extra Handling Fee',
-      provider: 'cod',
-      enabled: true,
-      extraFee: 50,
-      description: 'Pay cash upon courier delivery. Adds ₹50 risk fee.',
-    },
-  ]);
+  const [methods, setMethods] = useState<PaymentSetting[]>(() => {
+    let rzpEnabled = true;
+    let codEnabled = true;
+    let savedCodFee = 0;
+    try {
+      const saved = localStorage.getItem('a1print_payment_methods');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.razorpayEnabled === 'boolean') rzpEnabled = parsed.razorpayEnabled;
+        if (typeof parsed.codEnabled === 'boolean') codEnabled = parsed.codEnabled;
+        if (typeof parsed.codFee === 'number') savedCodFee = parsed.codFee;
+      }
+    } catch {}
+    return [
+      {
+        id: 'p1',
+        name: 'Razorpay Payment Gateway (Cards, NetBanking, Wallets, UPI)',
+        provider: 'razorpay',
+        enabled: rzpEnabled,
+        extraFee: 0,
+        description: 'Instant online card, UPI, & netbanking gateway integration.',
+      },
+      {
+        id: 'p3',
+        name: 'Cash on Delivery (COD) with Extra Handling Fee',
+        provider: 'cod',
+        enabled: codEnabled,
+        extraFee: savedCodFee,
+        description: 'Pay cash upon courier delivery.',
+      },
+    ];
+  });
 
-  const [codFee, setCodFee] = useState<number>(0);
+  const [codFee, setCodFee] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('a1print_payment_methods');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.codFee === 'number') return parsed.codFee;
+      }
+    } catch {}
+    return 0;
+  });
   const [keyId, setKeyId] = useState<string>('');
   const [keySecret, setKeySecret] = useState<string>('');
   const [savedStatus, setSavedStatus] = useState<string | null>(null);
@@ -69,23 +92,89 @@ export const AdminPaymentManager: React.FC = () => {
             setKeySecret(ACTIVE_SECRET);
             localStorage.setItem('razorpay_key_secret', ACTIVE_SECRET);
           }
-          if (gatewayDoc.codFee !== undefined) setCodFee(gatewayDoc.codFee);
+          if (gatewayDoc.codFee !== undefined) setCodFee(Number(gatewayDoc.codFee));
+
+          const rzpEnabled =
+            typeof gatewayDoc.razorpayEnabled === 'boolean' ? gatewayDoc.razorpayEnabled : true;
+          const codEnabled =
+            typeof gatewayDoc.codEnabled === 'boolean' ? gatewayDoc.codEnabled : true;
+          const cloudCodFee =
+            gatewayDoc.codFee !== undefined ? Number(gatewayDoc.codFee) : 0;
+
+          setMethods((prev) =>
+            prev.map((m) => {
+              if (m.provider === 'razorpay') return { ...m, enabled: rzpEnabled };
+              if (m.provider === 'cod') return { ...m, enabled: codEnabled, extraFee: cloudCodFee };
+              return m;
+            })
+          );
+          localStorage.setItem(
+            'a1print_payment_methods',
+            JSON.stringify({ razorpayEnabled: rzpEnabled, codEnabled, codFee: cloudCodFee })
+          );
         }
       } catch (e) {}
     };
     syncFromCloud();
   }, []);
 
+  const persistPaymentState = async (
+    nextRazorpayEnabled: boolean,
+    nextCodEnabled: boolean,
+    nextCodFee: number,
+    toastLabel: string
+  ) => {
+    const payload = {
+      razorpayEnabled: nextRazorpayEnabled,
+      codEnabled: nextCodEnabled,
+      codFee: nextCodFee,
+    };
+    localStorage.setItem('a1print_payment_methods', JSON.stringify(payload));
+    window.dispatchEvent(new CustomEvent('a1print:payment-settings-updated', { detail: payload }));
+
+    try {
+      await firebaseCloudDb.setDocument('store_settings', 'payment_gateway', {
+        id: 'payment_gateway',
+        razorpay_key_id: keyId.trim(),
+        razorpay_key_secret: keySecret.trim(),
+        razorpayEnabled: nextRazorpayEnabled,
+        codEnabled: nextCodEnabled,
+        codFee: nextCodFee,
+        updatedAt: new Date().toISOString(),
+      });
+      setSavedStatus(toastLabel);
+    } catch {
+      setSavedStatus(`${toastLabel} (saved locally)`);
+    }
+    setTimeout(() => setSavedStatus(null), 3500);
+  };
+
   const toggleMethod = (id: string) => {
-    setMethods(
-      methods.map((m) => (m.id === id ? { ...m, enabled: !m.enabled } : m))
-    );
+    const nextMethods = methods.map((m) => (m.id === id ? { ...m, enabled: !m.enabled } : m));
+    setMethods(nextMethods);
+    const rzp = nextMethods.find((m) => m.provider === 'razorpay');
+    const cod = nextMethods.find((m) => m.provider === 'cod');
+    const toggled = nextMethods.find((m) => m.id === id);
+    const label = toggled
+      ? `${toggled.provider === 'cod' ? 'Cash on Delivery' : 'Razorpay'} ${
+          toggled.enabled ? 'Enabled' : 'Disabled'
+        } and synced to cloud!`
+      : 'Payment setting updated!';
+    persistPaymentState(rzp ? rzp.enabled : true, cod ? cod.enabled : true, codFee, label);
   };
 
   const handleUpdateCodFee = (newFee: number) => {
-    setCodFee(newFee);
-    setMethods(
-      methods.map((m) => (m.provider === 'cod' ? { ...m, extraFee: newFee } : m))
+    const safeFee = Number.isFinite(newFee) ? Math.max(0, newFee) : 0;
+    setCodFee(safeFee);
+    const nextMethods = methods.map((m) => (m.provider === 'cod' ? { ...m, extraFee: safeFee } : m));
+    setMethods(nextMethods);
+    const rzp = nextMethods.find((m) => m.provider === 'razorpay');
+    const cod = nextMethods.find((m) => m.provider === 'cod');
+    persistPaymentState(
+      rzp ? rzp.enabled : true,
+      cod ? cod.enabled : true,
+      safeFee,
+      `COD handling fee updated to ₹${safeFee}!`
     );
   };
 
@@ -98,17 +187,22 @@ export const AdminPaymentManager: React.FC = () => {
     localStorage.setItem('razorpay_key_id', cleanKeyId);
     localStorage.setItem('razorpay_key_secret', cleanKeySecret);
 
+    const rzp = methods.find((m) => m.provider === 'razorpay');
+    const cod = methods.find((m) => m.provider === 'cod');
+
     try {
       await firebaseCloudDb.setDocument('store_settings', 'payment_gateway', {
         id: 'payment_gateway',
         razorpay_key_id: cleanKeyId,
         razorpay_key_secret: cleanKeySecret,
+        razorpayEnabled: rzp ? rzp.enabled : true,
+        codEnabled: cod ? cod.enabled : true,
         codFee,
         updatedAt: new Date().toISOString(),
       });
-      setSavedStatus('✅ Live Razorpay API Keys saved and synced globally across all customer devices!');
+      setSavedStatus('Live Razorpay API Keys saved and synced globally across all customer devices!');
     } catch (err) {
-      setSavedStatus('✅ Razorpay API Keys saved locally!');
+      setSavedStatus('Razorpay API Keys saved locally!');
     } finally {
       setIsSaving(false);
       setTimeout(() => setSavedStatus(null), 4000);
@@ -152,7 +246,7 @@ export const AdminPaymentManager: React.FC = () => {
               placeholder="rzp_test_..."
               value={keyId}
               onChange={(e) => setKeyId(e.target.value)}
-              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2.5 rounded-xl text-white font-mono focus:outline-hidden focus:border-[#F82BA9]"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2.5 rounded-xl text-[#160E4B] dark:text-white font-mono focus:outline-hidden focus:border-[#F82BA9]"
             />
           </div>
 
@@ -164,7 +258,7 @@ export const AdminPaymentManager: React.FC = () => {
               placeholder="Key Secret from Razorpay Dashboard"
               value={keySecret}
               onChange={(e) => setKeySecret(e.target.value)}
-              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2.5 rounded-xl text-white font-mono focus:outline-hidden focus:border-[#F82BA9]"
+              className="w-full bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-4 py-2.5 rounded-xl text-[#160E4B] dark:text-white font-mono focus:outline-hidden focus:border-[#F82BA9]"
             />
           </div>
         </div>
@@ -193,12 +287,13 @@ export const AdminPaymentManager: React.FC = () => {
             <p className="text-[11px] text-gray-400">Protects business against non-delivery / customer rejection risks.</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-white font-extrabold">₹</span>
+            <span className="text-xs text-[#160E4B] dark:text-white font-extrabold">₹</span>
             <input
               type="number"
+              min={0}
               value={codFee}
               onChange={(e) => handleUpdateCodFee(Number(e.target.value))}
-              className="w-24 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-1.5 rounded-xl text-xs text-white font-bold font-mono focus:outline-hidden"
+              className="w-24 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 px-3 py-1.5 rounded-xl text-xs text-[#160E4B] dark:text-white font-bold font-mono focus:outline-hidden focus:border-[#F82BA9]"
             />
             <span className="text-xs text-emerald-400 font-bold">Per Order</span>
           </div>
