@@ -215,13 +215,27 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
     [product, fetchedTemplate]
   );
 
+  // Check if product already has a real baked composite preview thumbnail saved from Visual Editor
+  const hasBakedThumbnail = useMemo(() => {
+    if (!product) return false;
+    const thumb = getValidImg(product.thumbnail);
+    const base = getValidImg(product.baseImageUrl);
+    const clean = getValidImg((product as any).cleanBaseImageUrl);
+    if (!thumb) return false;
+    if (thumb.includes('composite_preview')) return true;
+    return Boolean((base && thumb !== base) || (clean && thumb !== clean));
+  }, [product]);
+
   const shouldComposite = useMemo(() => {
     if (!effectiveTemplate) return false;
+    const hasCustomInputs =
+      Object.keys(customPhotoValues).length > 0 || Object.keys(customTextValues).length > 0;
+    if (hasBakedThumbnail && !hasCustomInputs) return false;
     const hasSlots = effectiveTemplate.photoSlots && effectiveTemplate.photoSlots.length > 0;
     const hasZones = effectiveTemplate.textZones && effectiveTemplate.textZones.length > 0;
     const hasMultiArt = effectiveTemplate.artworkLayers && effectiveTemplate.artworkLayers.length > 1;
     return Boolean(hasSlots || hasZones || hasMultiArt);
-  }, [effectiveTemplate]);
+  }, [effectiveTemplate, hasBakedThumbnail, customPhotoValues, customTextValues]);
 
   const cacheKey = useMemo(() => {
     if (!product || !effectiveTemplate || !shouldComposite) return '';
@@ -319,7 +333,7 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
       } ${className}`}
       style={customAspectRatio ? { aspectRatio: customAspectRatio } : undefined}
     >
-      {/* If pixel-accurate canvas composite is ready, display it edge-to-edge (exact aspect match = ZERO gaps!) */}
+      {/* 1. Crisp baked composite preview (instant!) OR freshly rendered canvas composite */}
       {compositeUrl ? (
         <img
           src={compositeUrl}
@@ -327,14 +341,35 @@ export const ProductFrameDisplay: React.FC<ProductFrameDisplayProps> = ({
           draggable={false}
           className="w-full h-full object-cover block pointer-events-none select-none"
         />
-      ) : (
-        <>
-          {/* 1. Master Base Frame Poster Image Background */}
+      ) : hasBakedThumbnail ? (
+        <img
+          src={product.thumbnail}
+          alt={product.title}
+          draggable={false}
+          className="w-full h-full object-cover block pointer-events-none select-none"
+        />
+      ) : shouldComposite ? (
+        /* Clean soft loading skeleton while composite generates (prevents ugly raw broken-word text flash!) */
+        <div className="w-full h-full relative bg-[#FFF5FA] flex items-center justify-center overflow-hidden">
           {masterFrameImgSrc && (
             <img
               src={masterFrameImgSrc}
               alt={product.title}
-              className="w-full h-full object-cover absolute inset-0 pointer-events-none"
+              draggable={false}
+              className="w-full h-full object-cover opacity-35 blur-[1px] pointer-events-none select-none"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#FEEDF7]/60 via-transparent to-[#F4EEFF]/60 animate-pulse" />
+        </div>
+      ) : (
+        <>
+          {/* Master Base Frame Poster Image Background (non-template static products) */}
+          {masterFrameImgSrc && (
+            <img
+              src={masterFrameImgSrc}
+              alt={product.title}
+              draggable={false}
+              className="w-full h-full object-cover absolute inset-0 pointer-events-none select-none"
               onError={(e) => {
                 if (product.images && product.images[0] && e.currentTarget.src !== product.images[0]) {
                   e.currentTarget.src = product.images[0];

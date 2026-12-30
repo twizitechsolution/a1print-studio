@@ -52,8 +52,16 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
   const [selectedStockProduct, setSelectedStockProduct] = useState<Product | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [copiedAdLinkId, setCopiedAdLinkId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  // Short, stable 6-digit numeric product ID for quick identification & search
+  const getShortProductId = (p: Product): string => {
+    const digits = String(p.productId || p.id || '').replace(/\D/g, '');
+    if (digits.length >= 6) return digits.slice(-6);
+    return String(p.id || '000000').slice(-6).toUpperCase();
+  };
 
   const handleDuplicateProduct = async (product: Product) => {
     if (!product || duplicatingId) return;
@@ -127,15 +135,31 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
 
   const displayedProducts = currentProductSet.filter((p) => {
     if (!p) return false;
+
+    // Category filter dropdown
+    if (categoryFilter !== 'all') {
+      const catSlug = (p.category || '').toLowerCase();
+      const catLabel = (p.categoryLabel || '').toLowerCase();
+      const filterLower = categoryFilter.toLowerCase();
+      const matchedCat = safeCategories.find(
+        (c) => c.slug.toLowerCase() === filterLower || c.id.toLowerCase() === filterLower
+      );
+      const matchSlug = catSlug === filterLower || (matchedCat && catSlug === matchedCat.slug.toLowerCase());
+      const matchLabel = catLabel === filterLower || (matchedCat && catLabel === matchedCat.name.toLowerCase());
+      if (!matchSlug && !matchLabel) return false;
+    }
+
     if (!searchQuery.trim()) return true;
 
-    const q = searchQuery.toLowerCase().trim();
+    const q = searchQuery.toLowerCase().replace(/^#/, '').trim();
+    const shortId = getShortProductId(p).toLowerCase();
     const titleMatch = (p.title || '').toLowerCase().includes(q);
+    const shortIdMatch = shortId.includes(q);
     const idMatch = (p.id || '').toLowerCase().includes(q);
     const prodIdMatch = (p.productId || '').toLowerCase().includes(q);
     const catMatch = (p.categoryLabel || p.category || '').toLowerCase().includes(q);
 
-    return titleMatch || idMatch || prodIdMatch || catMatch;
+    return titleMatch || shortIdMatch || idMatch || prodIdMatch || catMatch;
   }).sort((a, b) => {
     const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : (a.id ? parseInt(a.id.replace(/\D/g, '')) || 0 : 0));
     const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : (b.id ? parseInt(b.id.replace(/\D/g, '')) || 0 : 0));
@@ -145,11 +169,12 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
   const activeProducts = activeProductsList;
   const deletedProducts = deletedProductsList;
 
-  // 10-Item Pagination State
+  // Dynamic Pagination State (10 / 20 / 50 / 100 items per page)
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState<number>(10);
   const totalPages = Math.max(1, Math.ceil(displayedProducts.length / pageSize));
-  const paginatedProducts = displayedProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedProducts = displayedProducts.slice((safeCurrentPage - 1) * pageSize, safeCurrentPage * pageSize);
 
   const handleOpenAddModal = () => {
     if (onEditProductFullPage) {
@@ -234,22 +259,40 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
             </button>
           </div>
 
-          {/* Middle & Right: Search Box, Categories, Add Product on a single clean row */}
-          <div className="flex items-center gap-3">
-            {/* Search Input */}
-            <div className="relative min-w-[200px]">
+          {/* Middle & Right: Search Box, Category Filter, Categories Manager, Add Product */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Search Input (supports 6-digit ID, title, category) */}
+            <div className="relative min-w-[190px]">
               <input
                 type="text"
-                placeholder="Search Frame ID, Title..."
+                placeholder="Search 6-digit ID or Title..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="pl-8 pr-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#3B82F6] font-medium w-52 sm:w-64 shadow-xs"
+                className="pl-8 pr-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-xs text-[#160E4B] dark:text-white placeholder-gray-400 focus:outline-none focus:border-[#3B82F6] font-medium w-48 sm:w-56 shadow-xs"
               />
               <span className="absolute left-2.5 top-2.5 text-gray-400 text-xs">🔍</span>
             </div>
+
+            {/* Category Filter Dropdown */}
+            <select
+              value={categoryFilter}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              aria-label="Filter frames by category"
+              className="px-3 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-xl text-xs text-[#160E4B] dark:text-white font-semibold focus:outline-none focus:border-[#3B82F6] cursor-pointer shadow-xs"
+            >
+              <option value="all">All Categories</option>
+              {safeCategories.map((cat) => (
+                <option key={cat.id} value={cat.slug}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
 
             {/* Category Manager Button */}
             <button
@@ -305,11 +348,10 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
               <thead className="dark:bg-zinc-900 bg-slate-100 dark:text-zinc-400 text-slate-600 text-[11px] font-medium uppercase tracking-wider border-b dark:border-zinc-800 border-slate-200">
                 <tr>
                   <th className="p-3.5">Poster</th>
-                  <th className="p-3.5">Product Title & Details</th>
+                  <th className="p-3.5">Product Title &amp; ID</th>
                   <th className="p-3.5">Category</th>
                   <th className="p-3.5">Price</th>
                   <th className="p-3.5">Inventory Stock</th>
-                  <th className="p-3.5">Bestseller</th>
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -327,7 +369,7 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                 const origVal = product.sizes && product.sizes[0] ? product.sizes[0].originalPrice : null;
                 const catName = product.categoryLabel || product.category || 'Custom Frame';
                 const stockQty = product.stockQuantity !== undefined ? product.stockQuantity : 50;
-                const displayProductId = product.productId || `PRD-${product.id.slice(-4)}`;
+                const displayProductId = `#${getShortProductId(product)}`;
 
                 return (
                   <tr key={product.id} className="dark:hover:bg-zinc-900/60 hover:bg-slate-50 transition-colors dark:text-zinc-200 text-slate-800">
@@ -344,10 +386,12 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                       <div className="space-y-1">
                         <h4 className="font-semibold dark:text-zinc-100 text-slate-900 text-xs">{product.title}</h4>
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-300 font-mono font-bold text-[10px] rounded-md border border-purple-500/30">
+                          <span
+                            title={`Full ID: ${product.id}`}
+                            className="px-2 py-0.5 bg-purple-500/10 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-mono font-bold text-[10.5px] rounded-md border border-purple-500/30 tracking-wider"
+                          >
                             {displayProductId}
                           </span>
-                          <span className="dark:text-zinc-500 text-slate-400 font-mono text-[10px]">({product.id})</span>
                         </div>
                         {product.images && product.images.length > 1 && (
                           <span className="text-[10px] dark:text-zinc-400 text-slate-500 block font-normal">📸 {product.images.length} Angle Photos</span>
@@ -391,35 +435,7 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                       </div>
                     </td>
 
-                    <td className="p-4">
-                      <button
-                        onClick={() => toggleBestseller(product.id, product.bestseller)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer ${
-                          product.bestseller
-                            ? 'bg-[#3B82F6] text-white'
-                            : 'bg-[#FFF5FA] dark:bg-[#1D173A] text-gray-400 hover:text-white border border-[#F3D5E8] dark:border-slate-700/80'
-                        }`}
-                      >
-                        <Flame className="w-3.5 h-3.5" />
-                        {product.bestseller ? 'Bestseller (ON)' : 'Bestseller (OFF)'}
-                      </button>
-                    </td>
-
-                    <td className="p-4 whitespace-nowrap">
-                      <button
-                        onClick={() => toggleOnSale(product.id, product.onSale)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
-                          product.onSale
-                            ? 'bg-[#F82BA9] hover:bg-[#D61B90] text-white'
-                            : 'bg-[#FFF5FA] dark:bg-[#1D173A] text-[#54595F] dark:text-gray-400 hover:bg-[#FEEDF7] dark:hover:text-white border border-[#F3D5E8] dark:border-slate-700/80'
-                        }`}
-                      >
-                        <Tag className="w-3.5 h-3.5 shrink-0" />
-                        <span>{product.onSale ? '50% Sale (ON)' : '50% Sale (OFF)'}</span>
-                      </button>
-                    </td>
-
-                    <td className="p-4 text-right whitespace-nowrap min-w-[400px]">
+                    <td className="p-4 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2 flex-nowrap">
                         {viewMode === 'recycleBin' ? (
                           <>
@@ -504,28 +520,52 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
       </div>
       )}
 
-      {/* 10-Item Pagination Controls */}
-      {totalPages > 1 && (
-        <div className="p-4 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 flex items-center justify-between gap-4 font-bold text-xs text-[#54595F] dark:text-gray-300">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-            className="px-4 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] hover:bg-[#FEEDF7] dark:hover:bg-slate-700 text-[#160E4B] dark:text-slate-200 rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 transition-all flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" /> Previous
-          </button>
+      {/* Dynamic Pagination & Items Per Page Controls (10 / 20 / 50 / 100) */}
+      {displayedProducts.length > 0 && (
+        <div className="p-4 bg-white dark:bg-[#15112B] rounded-2xl border border-[#F3D5E8] dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-4 font-bold text-xs text-[#54595F] dark:text-gray-300">
+          <div className="flex items-center gap-2">
+            <span className="text-slate-500 dark:text-slate-400">Show:</span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              aria-label="Items per page"
+              className="px-2.5 py-1.5 bg-[#FFF5FA] dark:bg-[#1D173A] border border-[#F3D5E8] dark:border-slate-700/80 rounded-lg text-[#160E4B] dark:text-white font-bold cursor-pointer focus:outline-none focus:border-[#3B82F6]"
+            >
+              {[10, 20, 50, 100].map((size) => (
+                <option key={size} value={size}>
+                  {size} per page
+                </option>
+              ))}
+            </select>
+            <span className="text-slate-400 font-medium pl-1">
+              ({displayedProducts.length} total)
+            </span>
+          </div>
 
-          <span className="text-gray-400">
-            Page <strong className="text-[#160E4B] dark:text-white">{currentPage}</strong> of <strong className="text-[#160E4B] dark:text-white">{totalPages}</strong>
-          </span>
+          <div className="flex items-center gap-3">
+            <button
+              disabled={safeCurrentPage === 1}
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              className="px-3.5 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] hover:bg-[#FEEDF7] dark:hover:bg-slate-700 text-[#160E4B] dark:text-slate-200 rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 transition-all flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" /> Previous
+            </button>
 
-          <button
-            disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-            className="px-4 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] hover:bg-[#FEEDF7] dark:hover:bg-slate-700 text-[#160E4B] dark:text-slate-200 rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 transition-all flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
-          >
-            Next <ChevronRight className="w-4 h-4" />
-          </button>
+            <span className="text-gray-400">
+              Page <strong className="text-[#160E4B] dark:text-white">{safeCurrentPage}</strong> of <strong className="text-[#160E4B] dark:text-white">{totalPages}</strong>
+            </span>
+
+            <button
+              disabled={safeCurrentPage === totalPages}
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              className="px-3.5 py-2 bg-[#FFF5FA] dark:bg-[#1D173A] hover:bg-[#FEEDF7] dark:hover:bg-slate-700 text-[#160E4B] dark:text-slate-200 rounded-xl border border-[#F3D5E8] dark:border-slate-700/80 transition-all flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            >
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -557,11 +597,15 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
         onPermanentDeleteProduct={permanentDeleteProduct}
       />
 
-      {/* Stock Audit & Restock Report Modal */}
+      {/* Stock Audit & Restock Report Modal (uses live product from store for real-time updates) */}
       <AdminStockAuditModal
         isOpen={!!selectedStockProduct}
         onClose={() => setSelectedStockProduct(null)}
-        product={selectedStockProduct}
+        product={
+          selectedStockProduct
+            ? safeProducts.find((p) => p.id === selectedStockProduct.id) || selectedStockProduct
+            : null
+        }
         onUpdateStock={updateStockQuantity}
       />
 

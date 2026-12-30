@@ -521,7 +521,7 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
           ctx.lineTo(cx, box.top - 22);
           ctx.stroke();
 
-          // Rotation circular handle
+          // Rotation circular handle (top stem)
           ctx.fillStyle = '#FFFFFF';
           ctx.beginPath();
           ctx.arc(cx, box.top - 22, 6, 0, Math.PI * 2);
@@ -529,6 +529,92 @@ export const VisualTemplateEditor: React.FC<VisualTemplateEditorProps> = ({
           ctx.strokeStyle = '#8B5CF6';
           ctx.lineWidth = 2;
           ctx.stroke();
+
+          // Canva-style floating bottom action pills: Rotate (left) & Move (right)
+          const btnY = box.bottom + 38;
+          const rotBtnX = cx - 24;
+          const moveBtnX = cx + 24;
+          const btnR = 16;
+
+          const drawFloatingCircle = (bx: number, by: number, iconType: 'rotate' | 'move') => {
+            ctx.save();
+            // Soft drop shadow
+            ctx.shadowColor = 'rgba(22, 14, 75, 0.24)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 3;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(bx, by, btnR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(bx, by, btnR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#160E4B';
+            ctx.fillStyle = '#160E4B';
+            ctx.lineWidth = 1.9;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (iconType === 'rotate') {
+              // Dual curved arrows (Canva Rotate icon)
+              ctx.beginPath();
+              ctx.arc(bx, by, 6.2, -Math.PI * 0.85, -Math.PI * 0.08);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(bx + 3.2, by - 4.2);
+              ctx.lineTo(bx + 6.5, by - 1.5);
+              ctx.lineTo(bx + 7.6, by - 5.2);
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(bx, by, 6.2, Math.PI * 0.15, Math.PI * 0.92);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(bx - 3.2, by + 4.2);
+              ctx.lineTo(bx - 6.5, by + 1.5);
+              ctx.lineTo(bx - 7.6, by + 5.2);
+              ctx.stroke();
+            } else {
+              // 4-way cross arrows (Canva Move icon)
+              ctx.beginPath();
+              ctx.moveTo(bx - 7, by);
+              ctx.lineTo(bx + 7, by);
+              ctx.moveTo(bx, by - 7);
+              ctx.lineTo(bx, by + 7);
+              ctx.stroke();
+              // Arrowheads
+              const arrow = 2.6;
+              ctx.beginPath();
+              // Left
+              ctx.moveTo(bx - 7 + arrow, by - arrow);
+              ctx.lineTo(bx - 7, by);
+              ctx.lineTo(bx - 7 + arrow, by + arrow);
+              // Right
+              ctx.moveTo(bx + 7 - arrow, by - arrow);
+              ctx.lineTo(bx + 7, by);
+              ctx.lineTo(bx + 7 - arrow, by + arrow);
+              // Top
+              ctx.moveTo(bx - arrow, by - 7 + arrow);
+              ctx.lineTo(bx, by - 7);
+              ctx.lineTo(bx + arrow, by - 7 + arrow);
+              // Bottom
+              ctx.moveTo(bx - arrow, by + 7 - arrow);
+              ctx.lineTo(bx, by + 7);
+              ctx.lineTo(bx + arrow, by + 7 - arrow);
+              ctx.stroke();
+            }
+            ctx.restore();
+          };
+
+          drawFloatingCircle(rotBtnX, btnY, 'rotate');
+          drawFloatingCircle(moveBtnX, btnY, 'move');
 
           // 8 Bounding box resize handles (Canva Style: Pills on edges, circles on corners)
           const handles = getHandles(box, 0);

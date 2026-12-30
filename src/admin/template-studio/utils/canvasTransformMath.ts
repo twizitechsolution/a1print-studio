@@ -121,6 +121,17 @@ export function getHandles(box: BoundingBox, rotation = 0): Record<Exclude<Resiz
   };
 }
 
+export function getBottomActionHandles(box: BoundingBox, rotation = 0): {
+  rotate: { x: number; y: number };
+  move: { x: number; y: number };
+} {
+  const offsetY = box.bottom + 38;
+  return {
+    rotate: rotatePoint(box.centerX - 24, offsetY, box.centerX, box.centerY, rotation),
+    move: rotatePoint(box.centerX + 24, offsetY, box.centerX, box.centerY, rotation),
+  };
+}
+
 export function hitTestHandles(
   mouseX: number,
   mouseY: number,
@@ -128,9 +139,18 @@ export function hitTestHandles(
   tolerance = 12,
   rotation = 0
 ): ResizeHandle | null {
+  // 0. Check Canva-style floating bottom Rotate & Move circular handles first
+  const bottomHandles = getBottomActionHandles(box, rotation);
+  if (Math.hypot(mouseX - bottomHandles.rotate.x, mouseY - bottomHandles.rotate.y) <= 20) {
+    return 'rotate';
+  }
+  if (Math.hypot(mouseX - bottomHandles.move.x, mouseY - bottomHandles.move.y) <= 20) {
+    return 'move';
+  }
+
   const handles = getHandles(box, rotation);
 
-  // 1. Check rotate handle first
+  // 1. Check top rotate handle
   if (Math.hypot(mouseX - handles.rotate.x, mouseY - handles.rotate.y) <= tolerance + 2) {
     return 'rotate';
   }
