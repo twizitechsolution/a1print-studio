@@ -352,7 +352,7 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                   <th className="p-3.5">Category</th>
                   <th className="p-3.5">Price</th>
                   <th className="p-3.5">Inventory Stock</th>
-                  <th className="p-3.5 text-right">Actions</th>
+                  <th className="p-3.5 text-left">Actions</th>
                 </tr>
               </thead>
             <tbody className="divide-y dark:divide-zinc-800/60 divide-slate-200 font-medium">
@@ -435,8 +435,8 @@ export const AdminCatalogManager: React.FC<AdminCatalogManagerProps> = ({
                       </div>
                     </td>
 
-                    <td className="p-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-2 flex-nowrap">
+                    <td className="p-3.5 text-left whitespace-nowrap">
+                      <div className="flex items-center justify-start gap-2 flex-nowrap">
                         {viewMode === 'recycleBin' ? (
                           <>
                             <button
