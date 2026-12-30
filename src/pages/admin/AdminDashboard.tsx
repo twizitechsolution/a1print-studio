@@ -14,6 +14,7 @@ import { AdminProductPageEditor } from '../../components/admin/AdminProductPageE
 import { AdminTemplateEditor } from './AdminTemplateEditor';
 import { AdminStoreSettings } from '../../components/admin/AdminStoreSettings';
 import { AdminReviewManager } from '../../components/admin/AdminReviewManager';
+import { AdminCustomerDirectory } from '../../components/admin/AdminCustomerDirectory';
 import { AdminCustomFieldsManager } from '../../components/admin/AdminCustomFieldsManager';
 import { AdminCouponManager } from '../../components/admin/AdminCouponManager';
 import { AdminShippingManager } from '../../components/admin/AdminShippingManager';
@@ -118,15 +119,11 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
   useEffect(() => {
     const syncLiveAdminData = async () => {
       try {
-        // 1. Fetch Registered Customers
+        // 1. Fetch Registered Customers directly from Cloud Firestore (single source of truth)
         const cloudCustomers = await firebaseCloudDb.getCollection('customer_users');
-        const localRaw = localStorage.getItem('a1print_registered_customers_v2');
-        const localCustomers: CustomerUser[] = localRaw ? JSON.parse(localRaw) : [];
-
-        const customerMap = new Map<string, CustomerUser>();
-        localCustomers.forEach((c) => { if (c && c.phone) customerMap.set(c.phone, c); });
-        (cloudCustomers || []).forEach((c) => { if (c && c.phone) customerMap.set(c.phone, c); });
-        setRegisteredCustomers(Array.from(customerMap.values()));
+        const cleanedCloud = (cloudCustomers || []).filter((c) => c && c.id);
+        localStorage.setItem('a1print_registered_customers_v2', JSON.stringify(cleanedCloud));
+        setRegisteredCustomers(cleanedCloud);
       } catch (e) {}
     };
 
@@ -557,52 +554,21 @@ const AdminDashboardInner: React.FC<AdminDashboardProps> = ({ orders: initialOrd
           {/* Module: Help Desk & Customer Support Tickets */}
           {activeTab === 'support' && <AdminSupportDesk />}
 
-          {/* Module 5: Registered Customers Directory */}
+          {/* Module 5: Dedicated Enterprise Customers Directory */}
           {activeTab === 'customers' && (
-            <div className="dark:bg-zinc-900/40 bg-white rounded-xl border dark:border-zinc-800 border-slate-200 p-5 space-y-4 font-sans shadow-xs">
-              <div className="flex items-center justify-between border-b dark:border-zinc-800 border-slate-200 pb-3">
-                <h3 className="text-xl font-bold tracking-tight dark:text-zinc-100 text-slate-900">
-                  Registered Customers Directory ({customerList.length})
-                </h3>
-                <span className="text-xs dark:text-zinc-400 text-slate-500 font-medium dark:bg-zinc-900 bg-slate-100 px-2.5 py-1 rounded-md border dark:border-zinc-800 border-slate-200">10 per page</span>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="dark:bg-zinc-900 bg-slate-100 dark:text-zinc-400 text-slate-600 text-[11px] font-medium uppercase border-b dark:border-zinc-800 border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4">Customer Name</th>
-                      <th className="py-3 px-4">Phone Number / Email</th>
-                      <th className="py-3 px-4">Orders Placed</th>
-                      <th className="py-3 px-4">Total Spent</th>
-                      <th className="py-3 px-4">Shipping Location</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y dark:divide-zinc-800/60 divide-slate-200 font-medium">
-                    {customerList.slice(0, 10).map((cust, i) => (
-                      <tr key={i} className="dark:hover:bg-zinc-900/60 hover:bg-slate-50 transition-colors dark:text-zinc-200 text-slate-800">
-                        <td className="py-3 px-4 dark:text-zinc-100 text-slate-900 font-semibold flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full dark:bg-zinc-800 bg-slate-200 dark:text-zinc-200 text-slate-700 flex items-center justify-center text-xs font-bold">
-                            {cust.fullName.charAt(0)}
-                          </div>
-                          <span>{cust.fullName}</span>
-                        </td>
-                        <td className="py-3 px-4 font-mono">
-                          <div>{cust.phone}</div>
-                          {cust.email && <div className="text-[10px] dark:text-zinc-400 text-slate-500 font-normal">{cust.email}</div>}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${cust.orderCount > 0 ? 'dark:bg-purple-950/40 bg-purple-50 dark:text-purple-300 text-purple-700 dark:border-purple-800/40 border-purple-200' : 'dark:bg-zinc-950 bg-slate-100 dark:text-zinc-500 text-slate-500 dark:border-zinc-800 border-slate-200'}`}>
-                            {cust.orderCount} order{cust.orderCount !== 1 ? 's' : ''}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-emerald-500 font-bold font-mono">₹{cust.totalSpent}.00</td>
-                        <td className="py-3 px-4">{cust.city}{cust.state !== 'N/A' ? `, ${cust.state}` : ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <AdminCustomerDirectory
+              customers={registeredCustomers}
+              orders={orders}
+              onRefresh={async () => {
+                try {
+                  const cloudCustomers = await firebaseCloudDb.getCollection('customer_users');
+                  const cleanedCloud = (cloudCustomers || []).filter((c) => c && c.id);
+                  localStorage.setItem('a1print_registered_customers_v2', JSON.stringify(cleanedCloud));
+                  setRegisteredCustomers(cleanedCloud);
+                } catch {}
+              }}
+              onCustomersChange={(next) => setRegisteredCustomers(next)}
+            />
           )}
 
           {/* Module 6: Coupons & Discounts */}
